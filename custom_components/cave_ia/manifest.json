@@ -1,0 +1,15 @@
+{
+  "domain": "cave_ia",
+  "name": "Cave à Vin IA",
+  "version": "0.8.15",
+  "documentation": "https://github.com/",
+  "issue_tracker": "https://github.com/",
+  "codeowners": [],
+  "config_flow": true,
+  "dependencies": ["http", "frontend", "panel_custom", "websocket_api"],
+  "after_dependencies": ["ai_task"],
+  "single_config_entry": true,
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "requirements": []
+}

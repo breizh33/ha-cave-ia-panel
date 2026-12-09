@@ -1,0 +1,128 @@
+lookup_wine:
+  name: Rechercher un vin avec Gemini
+  fields:
+    nom:
+      example: "Château Margaux"
+    couleur:
+      example: "Rouge"
+    annee:
+      example: "2015"
+scan_wine_label:
+  name: Identifier un vin depuis la photo d'une étiquette (Gemini)
+  fields:
+    image_data:
+      required: true
+    mime_type:
+      default: "image/jpeg"
+    auto_search:
+      default: true
+advise_sommelier:
+  name: Générer conseil d'achat et accord sommelier (Gemini)
+  fields:
+    plat:
+      example: "Côte de bœuf grillée"
+    objectif:
+      example: "Opportunité de garde ou blanc vif"
+pair_food_wine:
+  name: Rechercher un accord mets / vin dans la cave (Gemini)
+  fields:
+    plat:
+      example: "Côte de bœuf grillée"
+    objectif:
+      example: "Accord avec les bouteilles en cave"
+audit_cellar:
+  name: Analyser la stratégie d'achat et l'équilibre de la cave (Gemini)
+  fields:
+    budget_max:
+      default: 40
+    region_prioritaire:
+      default: "Toutes"
+    objectif:
+      example: "Équilibrer rouge et blanc"
+evaluate_purchase:
+  name: Vérifier l'opportunité d'achat d'un vin convoité (Gemini)
+  fields:
+    vin_convoite:
+      required: true
+    objectif:
+      example: "Éviter les doublons et viser le bon millésime"
+add_wine:
+  name: Ajouter un vin à la base
+  description: >-
+    Ajoute un vin. Avec use_lookup (ou sans nom), la fiche enrichie de la dernière
+    recherche IA est utilisée ; sinon une fiche minimale est créée avec nom/couleur/année.
+  fields:
+    nombre_bouteilles:
+      example: 1
+      selector:
+        number:
+          min: 1
+          max: 1000
+    nom:
+      example: "Château Margaux"
+    couleur:
+      example: "Rouge"
+    annee:
+      example: "2015"
+    use_lookup:
+      default: false
+      selector:
+        boolean:
+filter_catalog:
+  name: Filtrer les vins dans SQLite
+  fields:
+    query:
+      example: "Guyenne 2018"
+    limit:
+      default: 200
+load_wine_card:
+  name: Charger la fiche d'un vin dans SQLite
+  fields:
+    wine_id:
+      example: "a1b2c3d4e5f6"
+adjust_stock:
+  name: Modifier le stock d'un vin
+  fields:
+    wine_id:
+      example: "a1b2c3d4e5f6"
+    delta:
+      required: true
+delete_wine:
+  name: Supprimer un vin
+  fields:
+    wine_id:
+      example: "a1b2c3d4e5f6"
+place_bottle:
+  name: Placer une bouteille dans une ou plusieurs cases
+  fields:
+    slot:
+      example: "R1C1, R1C2"
+    wine_id:
+      example: "a1b2c3d4e5f6"
+clear_slot:
+  name: Vider une ou plusieurs cases
+  fields:
+    slot:
+      example: "R1C1"
+clear_cellar:
+  name: Vider tout le plan de cave
+auto_fill_cellar:
+  name: Remplir automatiquement les cases libres
+merge_duplicates:
+  name: Fusionner les doublons de vins
+import_csv:
+  name: Importer des vins depuis un CSV
+  fields:
+    file_path:
+      description: >-
+        Chemin du CSV (séparateur , ; ou tabulation). Par défaut import_vins.csv dans le dossier de
+        configuration. Doit être autorisé (allowlist_external_dirs). Réservé aux administrateurs.
+migrate_existing_cellar:
+  name: Récupérer la cave existante (Supersensor + JSON)
+  fields:
+    source_entity:
+      default: "sensor.cave_a_vin_supersensor"
+    plan_path:
+      description: "Chemin du plan JSON historique (par défaut <config>/www/cave/cave_plan.json). Réservé aux administrateurs."
+render_layout_html:
+  name: Rafraîchir le visuel du casier
