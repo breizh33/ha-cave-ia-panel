@@ -32,6 +32,23 @@ def _name_key(text: Any) -> str:
     return " ".join(w for w in words if w not in _NAME_STOPWORDS)
 
 
+def color_family(couleur: Any) -> str:
+    """Famille de couleur normalisée (FR/EN) : rouge, blanc, rose, bulles, liquoreux, fortifie."""
+    c = unicodedata.normalize("NFKD", str(couleur or "")).lower()
+    c = "".join(ch for ch in c if not unicodedata.combining(ch))
+    if re.search(r"efferv|champ|cremant|sparkling|prosecco|\bcava\b|\bbrut\b|petillant|bulles", c):
+        return "bulles"
+    if re.search(r"dessert|liquoreux|moelleux|sweet|\bdoux\b|late harvest", c):
+        return "liquoreux"
+    if re.search(r"fortified|fortifie|\bporto\b|\bport\b|banyuls|\bmuscat\b|\bvdn\b", c):
+        return "fortifie"
+    if re.search(r"\bblanc|\bwhite\b", c):
+        return "blanc"
+    if re.search(r"\bros[e]?\b|\brose\b", c):
+        return "rose"
+    return "rouge"
+
+
 def _slot_key(slot: str) -> tuple[int, int, str]:
     """Tri naturel des cases : R1C2 < R1C10 < R2C1."""
     m = _SLOT_RE.match(str(slot))
@@ -774,7 +791,7 @@ class CaveDatabase:
                 raison = f"Indication : {garde_raw or apogee_raw}."
             elif vintage_yr is not None:
                 age = current_year - vintage_yr
-                is_light = any(c in couleur_low for c in ("rosé", "rose", "blanc", "effervescent", "champagne", "crémant", "cremant"))
+                is_light = color_family(couleur_low) in ("rose", "blanc", "bulles", "liquoreux")
                 threshold = 4 if is_light else 7
                 if age < threshold:
                     continue

@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import re
+import unicodedata
+
 from html import escape
 from pathlib import Path
 from typing import Any
@@ -47,15 +50,35 @@ def _fv(wine: dict[str, Any], key: str) -> str:
     return "" if raw is None else str(raw)
 
 
+def color_family(couleur: Any) -> str:
+    """Famille de couleur normalisée (FR/EN) : rouge, blanc, rose, bulles, liquoreux, fortifie."""
+    c = unicodedata.normalize("NFKD", str(couleur or "")).lower()
+    c = "".join(ch for ch in c if not unicodedata.combining(ch))
+    if re.search(r"efferv|champ|cremant|sparkling|prosecco|\bcava\b|\bbrut\b|petillant|bulles", c):
+        return "bulles"
+    if re.search(r"dessert|liquoreux|moelleux|sweet|\bdoux\b|late harvest", c):
+        return "liquoreux"
+    if re.search(r"fortified|fortifie|\bporto\b|\bport\b|banyuls|\bmuscat\b|\bvdn\b", c):
+        return "fortifie"
+    if re.search(r"\bblanc|\bwhite\b", c):
+        return "blanc"
+    if re.search(r"\bros[e]?\b|\brose\b", c):
+        return "rose"
+    return "rouge"
+
+
+_CAPSULES = {
+    "blanc": ("#eab308", "#fef08a", "#a16207", "Blanc"),
+    "liquoreux": ("#d97706", "#fde68a", "#92400e", "Liquoreux"),
+    "rose": ("#ec4899", "#fbcfe8", "#9d174d", "Rosé"),
+    "bulles": ("#0284c7", "#bae6fd", "#075985", "Bulles"),
+    "fortifie": ("#7c2d12", "#fdba74", "#431407", "Fortifié"),
+    "rouge": ("#991b1b", "#fca5a5", "#7f1d1d", "Rouge"),
+}
+
+
 def _wine_capsule_style(couleur: str) -> tuple[str, str, str, str]:
-    c = (couleur or "").lower()
-    if "blanc" in c:
-        return ("#eab308", "#fef08a", "#a16207", "Blanc")
-    if "ros" in c:
-        return ("#ec4899", "#fbcfe8", "#9d174d", "Rosé")
-    if "efferv" in c or "champ" in c or "crémant" in c or "cremant" in c:
-        return ("#0284c7", "#bae6fd", "#075985", "Bulles")
-    return ("#991b1b", "#fca5a5", "#7f1d1d", "Rouge")
+    return _CAPSULES[color_family(couleur)]
 
 
 def build_cellar_html(

@@ -1,4 +1,4 @@
-/* Cave à Vin IA — panel (v0.8.15)
+/* Cave à Vin IA — panel (v0.8.17)
  * Toutes les valeurs dynamiques injectées dans le DOM passent par html`...` (échappement automatique).
  */
 class RawHtml {
@@ -19,6 +19,15 @@ function html(strings, ...vals) {
   strings.forEach((str, i) => { out += str + (i < vals.length ? part(vals[i]) : ''); });
   return new RawHtml(out);
 }
+const colorFamily = (c) => {
+  const t = String(c || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  if (/efferv|champ|cremant|sparkling|prosecco|\bcava\b|\bbrut\b|petillant|bulles/.test(t)) return 'bulles';
+  if (/dessert|liquoreux|moelleux|sweet|\bdoux\b|late harvest/.test(t)) return 'liquoreux';
+  if (/fortified|fortifie|\bporto\b|\bport\b|banyuls|\bmuscat\b|\bvdn\b/.test(t)) return 'fortifie';
+  if (/\bblanc|\bwhite\b/.test(t)) return 'blanc';
+  if (/\bros[e]?\b|\brose\b/.test(t)) return 'rose';
+  return 'rouge';
+};
 const CAVE_ENTITY_IDS = [
   'sensor.cave_ia_cellar_overview', 'sensor.cave_ia_stock_status', 'sensor.cave_ia_wine_lookup',
   'sensor.cave_ia_ai_sommelier', 'sensor.cave_ia_filtered_wines', 'sensor.cave_ia_active_wine',
@@ -177,32 +186,19 @@ class CaveIaPanel extends HTMLElement {
   }
 
   async _callAiService(service, data) {
+    // Une seule exécution : un échec du service (erreur IA…) ne doit JAMAIS relancer l'appel.
     let res = null;
     if (this._hass && typeof this._hass.callWS === 'function') {
-      try {
-        res = await this._hass.callWS({
-          type: 'call_service',
-          domain: 'cave_ia',
-          service,
-          service_data: data,
-          return_response: true,
-        });
-      } catch (wsErr) {
-        console.warn('[cave-ia] callWS fallback to callService:', wsErr);
-      }
+      res = await this._hass.callWS({
+        type: 'call_service',
+        domain: 'cave_ia',
+        service,
+        service_data: data,
+        return_response: true,
+      });
+    } else {
+      res = await this._hass.callService('cave_ia', service, data, undefined, true, true);
     }
-    if (!res) {
-      try {
-        res = await this._hass.callService('cave_ia', service, data, undefined, true, true);
-      } catch (_e1) {
-        try {
-          res = await this._hass.callService('cave_ia', service, data, undefined, true);
-        } catch (_e2) {
-          res = await this._hass.callService('cave_ia', service, data);
-        }
-      }
-    }
-    console.debug('[cave-ia] _callAiService raw response:', service, res);
     if (res && typeof res === 'object') {
       if (res.response && typeof res.response === 'object') return res.response;
       if (res.result && typeof res.result === 'object') {
@@ -261,29 +257,30 @@ class CaveIaPanel extends HTMLElement {
   }
 
   _findEntity(entityId, requiredAttr = null) {
+    // Priorité aux entités VIVANTES (≠ unavailable) : d'anciennes entités orphelines peuvent garder
+    // l'identifiant canonique et masquer la vraie (renommée en `_2`).
     const states = this._hass && this._hass.states ? this._hass.states : null;
     if (!states) return null;
-    const match = (e) => {
-      if (!e) return false;
-      if (e.state === 'unavailable' && !requiredAttr) return true;
-      if (requiredAttr && !(e.attributes && e.attributes[requiredAttr] !== undefined)) return false;
-      return true;
-    };
-    const exact = states[entityId];
-    if (match(exact)) return exact;
+    const isLive = (e) => !!e && e.state !== 'unavailable';
+    const hasAttr = (e) => !requiredAttr || !!(e && e.attributes && e.attributes[requiredAttr] !== undefined);
+    const ok = (e) => isLive(e) && hasAttr(e);
 
+    const exact = states[entityId];
+    if (ok(exact)) return exact;
+
+    const domain = entityId.split('.')[0];
     const suffix = entityId.replace(/^[^.]+\.cave_ia_/, '');
-    for (const [k, e] of Object.entries(states)) {
-      if (!k.includes('cave_ia')) continue;
-      if (k.endsWith(`_${suffix}`) && match(e)) return e;
-    }
+    const family = Object.entries(states).filter(([k]) => k.startsWith(`${domain}.`) && k.includes('cave_ia'));
+    const re = new RegExp(`(^|_)${suffix}(_\\d+)?$`);
+    const named = family.find(([k, e]) => re.test(k.slice(domain.length + 1)) && ok(e));
+    if (named) return named[1];
     if (requiredAttr) {
-      for (const [k, e] of Object.entries(states)) {
-        if (!k.includes('cave_ia')) continue;
-        if (match(e)) return e;
-      }
+      const byAttr = family.find(([, e]) => ok(e));
+      if (byAttr) return byAttr[1];
     }
-    return exact || null;
+    if (exact) return exact;
+    const any = family.find(([k]) => re.test(k.slice(domain.length + 1)));
+    return any ? any[1] : null;
   }
 
   _parseSplits(raw, maxVal) {
@@ -311,11 +308,10 @@ class CaveIaPanel extends HTMLElement {
   }
 
   _wineDotColor(couleur) {
-    const c = (couleur || '').toLowerCase();
-    if (c.includes('blanc')) return '#eab308';
-    if (c.includes('ros')) return '#ec4899';
-    if (c.includes('efferv') || c.includes('champ') || c.includes('crémant') || c.includes('cremant')) return '#0284c7';
-    return '#991b1b';
+    return {
+      blanc: '#eab308', liquoreux: '#d97706', rose: '#ec4899',
+      bulles: '#0284c7', fortifie: '#7c2d12', rouge: '#991b1b',
+    }[colorFamily(couleur)];
   }
 
   _build() {

@@ -173,16 +173,18 @@ class TestGeminiErrorHandling:
             run(gemini.scan_label_with_gemini(None, "QUJD"))
         assert not isinstance(ei.value, AttributeError)
 
-    def test_raw_text_is_not_a_successful_wine_lookup(self, monkeypatch):
-        """Une réponse non-JSON ({'raw_text': ...}) ne doit pas être retournée comme une fiche valide."""
+    def test_raw_text_lookup_is_flagged_incomplete(self, monkeypatch):
+        """Contrat 0.8.9+ : une réponse non structurée donne une fiche minimale MARQUÉE « incomplet »
+        (jamais de données inventées : ni prix ni apogée)."""
         monkeypatch.setattr(gemini, "WINE_SEARCH_INSTRUCTIONS", "{nom}{couleur}{annee}")
 
         async def raw(*a, **k):
             return {"raw_text": "Désolé, je ne sais pas."}
 
         monkeypatch.setattr(gemini, "_call_ha_ai_task", raw)
-        with pytest.raises(Exception):
-            run(gemini.fetch_wine_from_gemini("X", hass=object()))
+        res = run(gemini.fetch_wine_from_gemini("X", hass=object()))
+        assert res.get("incomplet") is True
+        assert "prix_moyen" not in res and "apogee" not in res
 
     def test_invalid_base64_gives_clean_error(self):
         with pytest.raises(ValueError):  # binascii.Error hérite de ValueError
@@ -551,3 +553,89 @@ class TestIntegrationSetup:
         manifest = json.loads((PKG / "manifest.json").read_text(encoding="utf-8"))
         const = (PKG / "const.py").read_text(encoding="utf-8")
         assert f'INTEGRATION_VERSION = "{manifest["version"]}"' in const
+
+
+# --------------------------------------------------------------------------- #
+# Régressions v0.8.16 : couleurs anglaises, troncature du prompt, nettoyage média
+# --------------------------------------------------------------------------- #
+class TestColorFamilies:
+    @pytest.mark.parametrize(
+        "couleur,famille",
+        [
+            ("Red Wine", "rouge"), ("Rouge", "rouge"), ("White Wine", "blanc"), ("Blanc", "blanc"),
+            ("Rosé", "rose"), ("Rose", "rose"), ("Sparkling", "bulles"), ("Champagne", "bulles"),
+            ("Crémant", "bulles"), ("Dessert Wine", "liquoreux"), ("Liquoreux", "liquoreux"),
+            ("Fortified Wine", "fortifie"), ("", "rouge"), (None, "rouge"),
+        ],
+    )
+    def test_python_families(self, couleur, famille):
+        assert database.color_family(couleur) == famille
+        assert renderer.color_family(couleur) == famille
+
+    def test_capsules_follow_family(self):
+        assert renderer._wine_capsule_style("White Wine")[0] == renderer._wine_capsule_style("Blanc")[0]
+        assert renderer._wine_capsule_style("Sparkling")[0] == renderer._wine_capsule_style("Crémant")[0]
+        assert renderer._wine_capsule_style("White Wine")[0] != renderer._wine_capsule_style("Red Wine")[0]
+
+    def test_js_and_python_agree(self):
+        node = shutil.which("node")
+        if node is None:
+            pytest.skip("node absent")
+        m = re.search(r"const colorFamily = .*?\n};", PANEL_JS, re.S).group(0)
+        cases = ["Red Wine", "White Wine", "Rosé", "Sparkling", "Dessert Wine", "Fortified Wine", "Crémant", "Blanc", "Rouge", ""]
+        out = subprocess.run([node, "-e", m + f"console.log(JSON.stringify({cases!r}.map(colorFamily)))"],
+                             capture_output=True, text=True, check=True).stdout
+        assert json.loads(out) == [database.color_family(c) for c in cases]
+
+    def test_english_light_wine_uses_light_threshold(self, db):
+        """Un « White Wine » de 5 ans (sans apogée) doit être signalé comme un blanc, pas un rouge."""
+        db.upsert_wine(fiche("W", "2021", "White Wine"), qty=1)
+        db.upsert_wine(fiche("R", "2021", "Red Wine"), qty=1)
+        names = {w["nom"] for w in db.get_priority_wines(2026)}
+        assert "W" in names and "R" not in names
+
+
+class TestPromptTruncation:
+    def test_all_references_listed_up_to_cap(self):
+        inv = [{"nom": f"V{i}", "annee": "2020", "stock": 1} for i in range(250)]
+        txt = gemini._format_cave_lines(inv)
+        assert "V249" in txt and "non listée" not in txt
+
+    def test_truncation_is_announced(self):
+        inv = [{"nom": f"V{i}", "annee": "2020", "stock": 1} for i in range(gemini.MAX_CAVE_LINES + 7)]
+        txt = gemini._format_cave_lines(inv)
+        assert "7 autre(s) référence(s) non listée(s)" in txt
+
+
+class TestMediaTmpCleanup:
+    def test_stale_label_files_are_purged(self, tmp_path):
+        class Cfg:
+            media_dirs = {"local": str(tmp_path)}
+
+            @staticmethod
+            def path(*a):
+                return str(tmp_path.joinpath(*a))
+
+        class H:
+            config = Cfg()
+
+        d = tmp_path / "cave_ia_tmp"
+        d.mkdir()
+        old = d / "label_old.jpg"
+        old.write_bytes(b"x")
+        import os, time
+        os.utime(old, (time.time() - 7200, time.time() - 7200))
+        path, media_id = gemini._write_media_image(H(), b"img", ".jpg")
+        assert not old.exists() and path.exists()
+        assert media_id.startswith("media-source://media_source/local/cave_ia_tmp/label_")
+        gemini._remove_tmp(path)
+        assert not path.exists()
+
+
+class TestPanelAiCalls:
+    def test_ai_service_is_never_retried_after_failure(self):
+        assert "fallback to callService" not in PANEL_JS
+
+    def test_find_entity_prefers_live_entities_of_same_domain(self):
+        body = re.search(r"  _findEntity\(.*?\n  }\n", PANEL_JS, re.S).group(0)
+        assert "isLive" in body and "startsWith(`${domain}.`)" in body

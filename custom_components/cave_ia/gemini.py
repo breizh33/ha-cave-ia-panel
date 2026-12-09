@@ -4,6 +4,7 @@ import base64
 import binascii
 import json
 import os
+import time
 import logging
 import re
 import tempfile
@@ -17,6 +18,8 @@ _LOGGER = logging.getLogger("custom_components.cave_ia")
 
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
 MAX_PROMPT_FIELD = 300
+MAX_CAVE_LINES = 300  # références envoyées à l'IA (≈ 40 tokens chacune)
+MEDIA_TMP_MAX_AGE_S = 3600
 
 
 WINE_SEARCH_INSTRUCTIONS = """Agis comme un sommelier expert et analyste de données. Ta réponse doit être uniquement un dictionnaire JSON pur (sans markdown ```json).
@@ -226,6 +229,13 @@ def _write_media_image(hass: HomeAssistant, image_bytes: bytes, ext: str) -> tup
     source_key, base_dir = _resolve_media_dir(hass)
     target_dir = base_dir / "cave_ia_tmp"
     target_dir.mkdir(parents=True, exist_ok=True)
+    now = time.time()
+    for old in target_dir.glob("label_*"):  # purge des restes d'un arrêt brutal
+        try:
+            if now - old.stat().st_mtime > MEDIA_TMP_MAX_AGE_S:
+                old.unlink()
+        except OSError:
+            pass
     fd, raw_path = tempfile.mkstemp(dir=str(target_dir), prefix="label_", suffix=ext)
     try:
         os.write(fd, image_bytes)
@@ -318,6 +328,13 @@ async def _run_ai(hass: HomeAssistant | None, task_name: str, instructions: str,
     return parsed
 
 
+def _safe_stock(item: dict[str, Any]) -> int:
+    try:
+        return int(float(item.get("nombre_bouteilles", item.get("stock", 0)) or 0))
+    except (TypeError, ValueError):
+        return 0
+
+
 def _format_cave_lines(inventory: list[dict[str, Any]]) -> str:
     lines: list[str] = []
     for item in inventory:
@@ -334,8 +351,11 @@ def _format_cave_lines(inventory: list[dict[str, Any]]) -> str:
             f"{_sanitize(item.get('appellation', '-'))}, {_sanitize(item.get('couleur', '-'), 30)}, "
             f"Apogée: {_sanitize(item.get('apogee', '-'), 40)}, Nombre de bouteilles {stock}, POSITION: {pos_str}"
         )
-        if len(lines) >= 100:
+        if len(lines) >= MAX_CAVE_LINES:
             break
+    total = sum(1 for it in inventory if _safe_stock(it) > 0)
+    if total > len(lines):
+        lines.append(f"- (… {total - len(lines)} autre(s) référence(s) non listée(s) pour limiter la taille du prompt)")
     return "\n".join(lines) if lines else "- Aucune bouteille en stock"
 
 
@@ -400,6 +420,7 @@ async def fetch_wine_from_gemini(
                 "couleur": couleur or "Rouge",
                 "annee": str(annee),
                 "commentaire_degustation": raw_txt,
+                "incomplet": True,
             }
         elif isinstance(parsed, dict) and parsed:
             parsed = {"nom": nom, "couleur": couleur or "Rouge", "annee": str(annee), **parsed}

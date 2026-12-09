@@ -1,4 +1,4 @@
-# Cave à Vin IA — v0.8.0
+# Cave à Vin IA — v0.8.17
 
 Intégration HACS (`custom_components/cave_ia`) : gestion d'une cave à vin dans Home Assistant avec
 **panel latéral** (thème clair/sombre), **plan de casier compartimenté**, base **SQLite** locale et
@@ -60,7 +60,7 @@ Voir `CHANGELOG.md`. Points structurants :
 
 ```bash
 pip install -r requirements_test.txt
-pytest                      # 94 tests (dont intégration sur un vrai Home Assistant)
+pytest                      # 118 tests (dont intégration sur un vrai Home Assistant)
 npm i jsdom && node tests/panel_smoke.js   # test du panel (XSS, websocket, listeners)
 ```
 

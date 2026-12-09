@@ -45,7 +45,7 @@ from .gemini import (
     fetch_wine_from_gemini,
     scan_label_with_gemini,
 )
-from .helpers import field_value, notify_updated
+from .helpers import async_normalize_entity_ids, field_value, notify_updated
 from .renderer import build_cellar_html
 
 _LOGGER = logging.getLogger(__name__)
@@ -582,6 +582,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     store["refresh"] = _refresh_all
 
+    async_normalize_entity_ids(hass, entry)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))
     notify_updated(hass, store)

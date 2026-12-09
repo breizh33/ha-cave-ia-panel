@@ -1,5 +1,5 @@
 DOMAIN = "cave_ia"
-INTEGRATION_VERSION = "0.8.15"
+INTEGRATION_VERSION = "0.8.17"
 
 CONF_ROWS = "nb_lignes"
 CONF_COLS = "nb_colonnes"
@@ -26,3 +26,27 @@ EVENT_UPDATED = f"{DOMAIN}_updated"
 EVENT_UI_UPDATED = f"{DOMAIN}_ui_updated"
 
 WS_LAYOUT_TYPE = f"{DOMAIN}/layout"
+
+# Identifiants d'entités canoniques (le panel s'appuie dessus), indexés par la fin du unique_id.
+CANONICAL_ENTITY_IDS = {
+    "sensor_supersensor": "sensor.cave_ia_cellar_overview",
+    "sensor_stock_monitor": "sensor.cave_ia_stock_status",
+    "sensor_wine_search": "sensor.cave_ia_wine_lookup",
+    "sensor_sommelier_advice": "sensor.cave_ia_ai_sommelier",
+    "sensor_filtered_catalog": "sensor.cave_ia_filtered_wines",
+    "sensor_selected_wine": "sensor.cave_ia_active_wine",
+    "sensor_bottle_count": "sensor.cave_ia_total_bottles",
+    "sensor_total_value": "sensor.cave_ia_cellar_value",
+    "sensor_visual_version": "sensor.cave_ia_layout_revision",
+    "number_add_quantity": "number.cave_ia_bottle_quantity",
+    "switch_dark_mode": "switch.cave_ia_dark_mode",
+    "switch_show_add": "switch.cave_ia_show_add",
+    "switch_show_management": "switch.cave_ia_show_management",
+    "switch_show_legend": "switch.cave_ia_show_legend",
+    "text_target_slot": "text.cave_ia_target_slot",
+    "text_selected_wine_id": "text.cave_ia_selected_wine_id",
+    "text_catalog_filter": "text.cave_ia_catalog_filter",
+    "text_search_name": "text.cave_ia_search_name",
+    "text_search_color": "text.cave_ia_search_color",
+    "text_search_year": "text.cave_ia_search_year",
+}

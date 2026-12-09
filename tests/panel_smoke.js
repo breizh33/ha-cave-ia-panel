@@ -59,6 +59,29 @@ el.panel = {}; el.hass = hass;
   el._hass.callService = async () => { throw new Error('boom'); };
   const r = await el._call('cave_ia', 'x', {}); ok(r === false && /boom/.test(el._toastEl.textContent), 'erreur de service affichée (toast)');
   ok(errors.filter((e) => !/boom|Not implemented/.test(e)).length === 0, 'aucune erreur console inattendue ' + JSON.stringify(errors.slice(0, 3)));
+  // un échec du service IA ne doit pas relancer l'appel (double coût / double exécution)
+  const callsBefore = calls.length; let wsCalls = 0;
+  el._hass.callWS = async (m) => { if (m.type === 'call_service') { wsCalls++; throw new Error('ia down'); } return {}; };
+  el._hass.callService = async (...a) => { calls.push(a); };
+  let threw = false; try { await el._callAiService('pair_food_wine', { plat: 'x' }); } catch (e) { threw = /ia down/.test(e.message); }
+  ok(threw && wsCalls === 1 && calls.length === callsBefore, "échec du service IA : une seule exécution, erreur remontée");
+  // --- entités orphelines « unavailable » + vraies entités en `_2` : les KPI doivent rester corrects
+  const el2 = w.document.createElement('cave-ia-panel'); w.document.body.appendChild(el2); el2.panel = {};
+  const dead = { state: 'unavailable', attributes: {}, last_updated: 'x' };
+  const live = (state, attributes) => ({ state, attributes, last_updated: String(Math.random()) });
+  el2.hass = { states: {
+    'sensor.cave_ia_stock_status': dead, 'sensor.cave_ia_cellar_value': dead, 'sensor.cave_ia_cellar_overview': dead,
+    'sensor.cave_ia_stock_status_2': live('2/7', { total_inv: 7, total_plan: 2, nb_references: 5, non_rangees: 5 }),
+    'sensor.cave_ia_cellar_value_2': live('123.5', {}),
+    'sensor.cave_ia_cellar_overview_2': live('7', { nb_references: 5, total_inv: 7, total_plan: 2, total_valeur: 123.5, slots_map: {}, nb_lignes: 3, nb_colonnes: 3,
+      prioritaires: [{ wine_id: 'a', nom: 'Prio Wine', annee: '2010', urgence: 'À boire maintenant', raison: 'r', couleur: 'Rouge', emplacement: 'R1C1', stock: 1 }] }),
+    'sensor.cave_ia_filtered_wines_2': live('0', { vins: [] }),
+  }, callService: async () => {}, callWS: async () => ({ html: '<html></html>' }) };
+  await new Promise((r) => setTimeout(r, 300));
+  ok(/7 bouteilles/.test(el2.querySelector('#header-main-title').textContent), 'KPI corrects malgré des entités orphelines (7 bouteilles)');
+  ok(/5 références/.test(el2.querySelector('#header-badge-summary').textContent), 'références = 5');
+  ok(/123\.5/.test(el2.querySelector('#panel-kpis').textContent), 'valeur estimée affichée (123.5 €)');
+  ok(/Prio Wine/.test(el2.textContent), 'vins à boire en priorité affichés');
   console.log(out.join('\n'));
   process.exit(out.some((l) => l.startsWith('FAIL')) ? 1 : 0);
 })();

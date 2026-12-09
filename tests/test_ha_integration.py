@@ -155,3 +155,32 @@ async def test_options_flow_keeps_dark_mode(hass):
     r = await hass.config_entries.options.async_configure(r["flow_id"], {**CFG, "nb_lignes": 6})
     assert r["type"] == "create_entry"
     assert entry.options.get("dark_mode") is True and entry.options["nb_lignes"] == 6
+
+
+async def test_orphan_entities_are_removed_and_ids_are_canonical(hass):
+    """Régression « tout à zéro » : d'anciennes entités orphelines gardaient les identifiants canoniques,
+    les nouvelles passaient en `_2` et le panel affichait 0/0."""
+    from homeassistant.helpers import entity_registry as er
+    reg = er.async_get(hass)
+    for suffix, eid in (("sensor_stock_monitor", "stock_status"), ("sensor_total_value", "cellar_value")):
+        reg.async_get_or_create("sensor", DOMAIN, f"oldentry_{suffix}", suggested_object_id=f"cave_ia_{eid}")
+    assert reg.async_get("sensor.cave_ia_stock_status") is not None
+    await _setup(hass)
+    st = hass.states.get("sensor.cave_ia_stock_status")
+    assert st is not None and st.state != "unavailable" and "total_inv" in st.attributes
+    assert hass.states.get("sensor.cave_ia_stock_status_2") is None
+    assert reg.async_get("sensor.cave_ia_cellar_value").unique_id.endswith("_sensor_total_value")
+    assert not [e for e in reg.entities.values() if e.unique_id.startswith("oldentry_")]
+
+
+async def test_drifted_entity_ids_are_renamed_on_setup(hass):
+    from homeassistant.helpers import entity_registry as er
+    reg = er.async_get(hass)
+    entry = MockConfigEntry(domain=DOMAIN, data=CFG, unique_id=DOMAIN)
+    entry.add_to_hass(hass)
+    reg.async_get_or_create("sensor", DOMAIN, f"{entry.entry_id}_sensor_supersensor",
+                            suggested_object_id="cave_ia_cellar_overview_2", config_entry=entry)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.cave_ia_cellar_overview") is not None
+    assert hass.states.get("sensor.cave_ia_cellar_overview_2") is None
