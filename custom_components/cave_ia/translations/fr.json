@@ -1,0 +1,33 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Cave à Vin IA",
+        "description": "Dimensions du casier. Les clayettes se saisissent sous la forme « 3,6 » (séparation après la ligne/colonne indiquée).",
+        "data": {
+          "nb_lignes": "Nombre de lignes",
+          "nb_colonnes": "Nombre de colonnes",
+          "positions_clayettes": "Clayettes horizontales",
+          "positions_clayettes_verticales": "Clayettes verticales"
+        }
+      }
+    },
+    "error": { "invalid_shelves": "Format invalide : utilisez des nombres séparés par des virgules (ex. 3,6)." },
+    "abort": { "already_configured": "Cave à Vin IA est déjà configurée." }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Dimensions de la cave",
+        "description": "Réduire la grille ne supprime aucune bouteille : celles placées hors grille restent en base.",
+        "data": {
+          "nb_lignes": "Nombre de lignes",
+          "nb_colonnes": "Nombre de colonnes",
+          "positions_clayettes": "Clayettes horizontales",
+          "positions_clayettes_verticales": "Clayettes verticales"
+        }
+      }
+    },
+    "error": { "invalid_shelves": "Format invalide : utilisez des nombres séparés par des virgules (ex. 3,6)." }
+  }
+}
