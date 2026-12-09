@@ -1,0 +1,39 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Wine Cellar AI",
+        "description": "Rack dimensions. Shelves are entered as '3,6' (split after the given row/column).",
+        "data": {
+          "nb_lignes": "Rows",
+          "nb_colonnes": "Columns",
+          "positions_clayettes": "Horizontal shelves",
+          "positions_clayettes_verticales": "Vertical shelves"
+        }
+      }
+    },
+    "error": {
+      "invalid_shelves": "Invalid format: use comma-separated numbers (e.g. 3,6)."
+    },
+    "abort": {
+      "already_configured": "Wine Cellar AI is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Cellar dimensions",
+        "description": "Shrinking the grid never deletes bottles: those placed outside the grid stay in the database.",
+        "data": {
+          "nb_lignes": "Rows",
+          "nb_colonnes": "Columns",
+          "positions_clayettes": "Horizontal shelves",
+          "positions_clayettes_verticales": "Vertical shelves"
+        }
+      }
+    },
+    "error": {
+      "invalid_shelves": "Invalid format: use comma-separated numbers (e.g. 3,6)."
+    }
+  }
+}
