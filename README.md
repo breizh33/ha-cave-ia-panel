@@ -5,6 +5,16 @@ Intégration HACS (`custom_components/cave_ia`) : gestion d'une cave à vin dans
 assistant **sommelier IA** (recherche de fiche, scan d'étiquette, accord mets-vins, audit de cave,
 opportunité d'achat) via une entité `ai_task`.
 
+## Aperçu
+
+**Thème sombre**
+
+![Cave à Vin IA — thème sombre](docs/screenshots/apercu_theme_sombre.png)
+
+**Thème clair**
+
+![Cave à Vin IA — thème clair](docs/screenshots/apercu_theme_clair.png)
+
 ## Prérequis
 
 - Home Assistant **≥ 2025.8** (entités `ai_task`).

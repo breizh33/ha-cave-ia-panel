@@ -96,3 +96,4 @@
   fonds gris-bleu sombres (#13161b / #25282e / #2e3137), cartes à angles très arrondis (22 px), pastilles de statut
   en contour. Thèmes clair et sombre complets, tous deux testés.
 - Le bouton ↻ force le redessin du plan et des listes.
+- README : captures d'écran des thèmes sombre et clair (`docs/screenshots/`).

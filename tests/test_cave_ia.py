@@ -728,3 +728,12 @@ class TestDesign:
                       "btn-toggle-theme", "btn-refresh"):
             assert f'id="{ident}"' in PANEL_JS
         assert 'class="tabbar"' in PANEL_JS and "hero-art" in PANEL_JS and "hero-moon" in PANEL_JS
+
+
+class TestReadme:
+    def test_readme_images_exist(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        images = re.findall(r"!\[[^\]]*\]\(([^)]+)\)", readme)
+        assert len(images) >= 2
+        for rel in images:
+            assert (ROOT / rel).is_file(), f"image du README introuvable : {rel}"
