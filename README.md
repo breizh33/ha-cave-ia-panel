@@ -1,4 +1,4 @@
-# Cave à Vin IA — v0.8.17
+# Cave à Vin IA — v0.8.19
 
 Intégration HACS (`custom_components/cave_ia`) : gestion d'une cave à vin dans Home Assistant avec
 **panel latéral** (thème clair/sombre), **plan de casier compartimenté**, base **SQLite** locale et
@@ -8,7 +8,7 @@ opportunité d'achat) via une entité `ai_task`.
 ## Prérequis
 
 - Home Assistant **≥ 2025.8** (entités `ai_task`).
-- Pour les fonctions IA : une entité *Tâche IA* (ex. intégration Google Generative AI).
+- Pour les fonctions IA : une entité *Tâche IA* (ex. intégration Google Generative AI, OpenAI, Anthropic…). L'agent se choisit dans *Configuration → Agent IA*.
   Sans elle, tout le reste fonctionne ; les services IA renvoient un message d'erreur explicite.
 - Une seule instance de la cave par installation.
 
@@ -42,6 +42,8 @@ Voir `CHANGELOG.md`. Points structurants :
 | `add_wine` | Ajoute un vin ; `use_lookup: true` réutilise la fiche de la dernière recherche IA | |
 | `filter_catalog`, `load_wine_card`, `adjust_stock` | Catalogue | |
 | `place_bottle`, `clear_slot`, `auto_fill_cellar`, `merge_duplicates`, `render_layout_html` | Plan de cave | |
+| `set_ai_agent` | Choix de l'entité `ai_task` utilisée pour toutes les interrogations IA (carte *Agent IA* de l'onglet Configuration ; vide = automatique) | ✅ |
+| `set_cellar_layout`, `release_out_of_grid_slots` | Dimensions (lignes, colonnes, clayettes) et cases hors grille — carte *Dimensions de la cave* de l'onglet Configuration | ✅ |
 | `delete_wine`, `clear_cellar`, `import_csv`, `migrate_existing_cellar` | Opérations sensibles | ✅ |
 
 `pair_food_wine` renvoie une réponse de service (`return_response`).
@@ -60,7 +62,7 @@ Voir `CHANGELOG.md`. Points structurants :
 
 ```bash
 pip install -r requirements_test.txt
-pytest                      # 118 tests (dont intégration sur un vrai Home Assistant)
+pytest                      # 139 tests (dont intégration sur un vrai Home Assistant)
 npm i jsdom && node tests/panel_smoke.js   # test du panel (XSS, websocket, listeners)
 ```
 

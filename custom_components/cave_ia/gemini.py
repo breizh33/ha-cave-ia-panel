@@ -177,16 +177,55 @@ def _extract_json_block(raw: Any) -> dict[str, Any]:
     return {"raw_text": cleaned}
 
 
-def _find_ai_task_entity(hass: HomeAssistant | None) -> str | None:
-    if not hass or not getattr(hass, "states", None):
-        return None
-    ai_tasks = hass.states.async_entity_ids("ai_task")
+CONFIG_DOMAIN = "cave_ia"  # clé de hass.data (gemini.py reste importable sans le paquet)
+NO_AI_TASK_MESSAGE = (
+    "Aucune entité « ai_task » disponible. Configurez une intégration IA (Google Generative AI, OpenAI, "
+    "Anthropic…) avec une entité Tâche IA (Home Assistant ≥ 2025.8)."
+)
+
+
+def configured_ai_entity(hass: Any) -> str:
+    """Agent IA choisi par l'utilisateur (Configuration → Agent IA). Chaîne vide = automatique."""
+    data = getattr(hass, "data", None)
+    if not isinstance(data, dict):
+        return ""
+    for store in (data.get(CONFIG_DOMAIN) or {}).values():
+        if isinstance(store, dict) and store.get("ai_entity"):
+            return str(store["ai_entity"])
+    return ""
+
+
+def _auto_pick_ai_entity(ai_tasks: list[str]) -> str | None:
     if "ai_task.google_ai_task" in ai_tasks:
         return "ai_task.google_ai_task"
     for eid in ai_tasks:
         if "google" in eid.lower() or "gemini" in eid.lower():
             return eid
     return ai_tasks[0] if ai_tasks else None
+
+
+def resolve_ai_entity(hass: Any) -> tuple[str | None, str]:
+    """Retourne (entity_id, message d'erreur). L'agent configuré est TOUJOURS respecté :
+    s'il a disparu ou est indisponible, on signale l'erreur au lieu de basculer en silence sur un autre modèle."""
+    if not hass or not getattr(hass, "states", None):
+        return None, "Contexte Home Assistant indisponible."
+    ai_tasks = list(hass.states.async_entity_ids("ai_task"))
+    configured = configured_ai_entity(hass)
+    if configured:
+        if configured not in ai_tasks:
+            return None, (f"L'agent IA configuré « {configured} » est introuvable. "
+                          "Choisissez-en un autre dans Configuration → Agent IA.")
+        state = hass.states.get(configured)
+        if state is not None and state.state == "unavailable":
+            return None, (f"L'agent IA configuré « {configured} » est indisponible. "
+                          "Vérifiez l'intégration correspondante ou choisissez-en un autre.")
+        return configured, ""
+    auto = _auto_pick_ai_entity(ai_tasks)
+    return (auto, "") if auto else (None, NO_AI_TASK_MESSAGE)
+
+
+def _find_ai_task_entity(hass: HomeAssistant | None) -> str | None:
+    return resolve_ai_entity(hass)[0]
 
 
 def _decode_image_data(image_data_or_b64: str, mime_type: str = "image/jpeg") -> tuple[bytes, str]:
@@ -261,12 +300,11 @@ async def _call_ha_ai_task(
     mime_type: str = "image/jpeg",
 ) -> dict[str, Any]:
     """Appelle ai_task.generate_data. Lève AiTaskError (message lisible) en cas d'échec."""
-    entity_id = _find_ai_task_entity(hass)
-    if not entity_id or not hass.services.has_service("ai_task", "generate_data"):
-        raise AiTaskError(
-            "Aucune entité « ai_task » disponible. Configurez l'intégration Google Generative AI "
-            "(ou un autre fournisseur) avec une entité Tâche IA (Home Assistant ≥ 2025.8)."
-        )
+    entity_id, problem = resolve_ai_entity(hass)
+    if not entity_id:
+        raise AiTaskError(problem)
+    if not hass.services.has_service("ai_task", "generate_data"):
+        raise AiTaskError(NO_AI_TASK_MESSAGE)
 
     tmp_path: Path | None = None
     service_data: dict[str, Any] = {"entity_id": entity_id, "task_name": task_name, "instructions": instructions}

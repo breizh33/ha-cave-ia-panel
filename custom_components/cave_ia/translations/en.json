@@ -23,12 +23,13 @@
     "step": {
       "init": {
         "title": "Cellar dimensions",
-        "description": "Shrinking the grid never deletes bottles: those placed outside the grid stay in the database.",
+        "description": "Shrinking the grid never deletes bottles: those placed outside the grid stay in the database. The AI agent can also be chosen in the panel's Configuration tab.",
         "data": {
           "nb_lignes": "Rows",
           "nb_colonnes": "Columns",
           "positions_clayettes": "Horizontal shelves",
-          "positions_clayettes_verticales": "Vertical shelves"
+          "positions_clayettes_verticales": "Vertical shelves",
+          "ai_task_entity": "AI agent (leave empty = automatic)"
         }
       }
     },

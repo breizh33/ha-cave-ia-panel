@@ -7,8 +7,10 @@ import voluptuous as vol
 
 from homeassistant import config_entries
 from homeassistant.core import callback
+from homeassistant.helpers import selector
 
 from .const import (
+    CONF_AI_ENTITY,
     CONF_COLS,
     CONF_ROWS,
     CONF_SHELVES_H,
@@ -82,6 +84,12 @@ class CaveIAOptionsFlow(config_entries.OptionsFlow):
             errors = _validate(user_input)
             if not errors:
                 # On fusionne : les clés internes (ex. dark_mode) ne sont pas perdues.
-                return self.async_create_entry(title="", data={**self._entry.options, **user_input})
+                data = {**self._entry.options, **user_input}
+                data[CONF_AI_ENTITY] = user_input.get(CONF_AI_ENTITY) or ""  # champ vidé = automatique
+                return self.async_create_entry(title="", data=data)
             current = {**current, **user_input}
-        return self.async_show_form(step_id="init", data_schema=_schema(current), errors=errors)
+        schema = _schema(current).extend({
+            vol.Optional(CONF_AI_ENTITY, description={"suggested_value": current.get(CONF_AI_ENTITY) or None}):
+                selector.EntitySelector(selector.EntitySelectorConfig(domain="ai_task")),
+        })
+        return self.async_show_form(step_id="init", data_schema=schema, errors=errors)

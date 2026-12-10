@@ -639,3 +639,71 @@ class TestPanelAiCalls:
     def test_find_entity_prefers_live_entities_of_same_domain(self):
         body = re.search(r"  _findEntity\(.*?\n  }\n", PANEL_JS, re.S).group(0)
         assert "isLive" in body and "startsWith(`${domain}.`)" in body
+
+
+class TestLayoutHelpers:
+    def test_release_orphan_slots(self, db):
+        wid = db.upsert_wine(fiche("A"), qty=2)
+        db.place_bottle("R1C1,R8C10", wid)
+        db.sync_grid_slots(2, 2)
+        assert db.get_orphan_slots() == ["R8C10"]
+        assert db.release_orphan_slots() == 1
+        assert db.get_orphan_slots() == [] and db.get_summary_stats()["total_plan"] == 1
+
+    def test_panel_has_layout_form(self):
+        for ident in ("cfg-rows", "cfg-cols", "cfg-shelves-h", "cfg-shelves-v", "btn-layout-apply", "btn-release-orphans"):
+            assert f'id="{ident}"' in PANEL_JS
+        assert "set_cellar_layout" in PANEL_JS
+
+
+# --------------------------------------------------------------------------- #
+# Agent IA configurable
+# --------------------------------------------------------------------------- #
+class _FakeStates:
+    def __init__(self, mapping):
+        self._m = mapping  # entity_id -> state
+
+    def async_entity_ids(self, domain):
+        return [k for k in self._m if k.startswith(domain + ".")]
+
+    def get(self, eid):
+        return types.SimpleNamespace(state=self._m[eid]) if eid in self._m else None
+
+
+def _hass(states, configured=""):
+    data = {"cave_ia": {"entry1": {"db": object(), "ai_entity": configured}}} if configured is not None else {}
+    return types.SimpleNamespace(states=_FakeStates(states), data=data)
+
+
+class TestAiAgentResolution:
+    def test_auto_prefers_google_then_first(self):
+        assert gemini.resolve_ai_entity(_hass({"ai_task.openai": "unknown", "ai_task.google_ai_task": "unknown"})) == (
+            "ai_task.google_ai_task", "")
+        assert gemini.resolve_ai_entity(_hass({"ai_task.b": "unknown", "ai_task.a": "unknown"}))[0] == "ai_task.b"
+
+    def test_configured_agent_is_always_respected(self):
+        h = _hass({"ai_task.google_ai_task": "unknown", "ai_task.openai": "unknown"}, configured="ai_task.openai")
+        assert gemini.resolve_ai_entity(h) == ("ai_task.openai", "")
+
+    def test_configured_missing_or_unavailable_is_an_error_not_a_silent_fallback(self):
+        eid, msg = gemini.resolve_ai_entity(_hass({"ai_task.google_ai_task": "unknown"}, configured="ai_task.gone"))
+        assert eid is None and "ai_task.gone" in msg and "introuvable" in msg
+        eid, msg = gemini.resolve_ai_entity(_hass({"ai_task.x": "unavailable", "ai_task.y": "unknown"}, configured="ai_task.x"))
+        assert eid is None and "indisponible" in msg
+
+    def test_no_agent_available(self):
+        eid, msg = gemini.resolve_ai_entity(_hass({}))
+        assert eid is None and "ai_task" in msg
+
+    def test_call_uses_configured_agent_and_reports_problem(self):
+        class H(types.SimpleNamespace):
+            pass
+
+        h = _hass({"ai_task.a": "unknown"}, configured="ai_task.zzz")
+        with pytest.raises(gemini.AiTaskError, match="ai_task.zzz"):
+            run(gemini._call_ha_ai_task(h, "t", "i"))
+
+    def test_panel_and_services_expose_agent_choice(self):
+        for ident in ("cfg-ai-agent", "btn-ai-apply", "btn-ai-reset", "cfg-ai-status"):
+            assert f'id="{ident}"' in PANEL_JS
+        assert "set_ai_agent" in PANEL_JS and "ai_task." in PANEL_JS

@@ -58,3 +58,28 @@
 - **Correctif dans le panel** : `_findEntity` préfère toujours une entité *vivante* (≠ unavailable) du même domaine,
   avec le bon suffixe (`_2` toléré), puis, si un attribut est exigé, toute entité vivante de la cave qui le porte.
 - Tests : scénarios HA réels (orphelines + renommage) et jsdom (KPI et priorités avec doublons morts).
+
+## 0.8.18 — dimensions de la cave modifiables depuis l'onglet Configuration
+
+- Nouvelle carte **📐 Dimensions de la cave** (onglet *Configuration* du panel) : nombre de lignes, nombre de colonnes,
+  clayettes horizontales et verticales. Validation en direct (valeurs entre 1 et dimension − 1), résumé
+  « N emplacements • M compartiments », champs pré-remplis depuis la cave, bouton *Annuler les modifications*.
+- Application **à chaud** : le plan se redessine immédiatement, sans rechargement ni redémarrage ; les valeurs sont
+  enregistrées dans les options de l'intégration (elles restent aussi modifiables via *Paramètres → Appareils et services*).
+- Réduire la grille demande confirmation ; les bouteilles hors de la nouvelle grille sont **conservées** et signalées,
+  avec un bouton pour les remettre « à ranger ».
+- Nouveaux services (administrateurs uniquement, réponse de service) : `set_cellar_layout`, `release_out_of_grid_slots`.
+
+## 0.8.19 — agent IA configurable
+
+- Nouvelle carte **🤖 Agent IA** dans l'onglet *Configuration* : liste déroulante de toutes les entités
+  `ai_task` de Home Assistant (nom convivial + identifiant, agents indisponibles signalés) plus un mode
+  **Automatique** (Google en priorité, sinon le premier disponible).
+- Le choix s'applique **à chaud** à toutes les interrogations : recherche de vin, scan d'étiquette, accord mets-vins,
+  audit, opportunité d'achat, conseil sommelier. Il est mémorisé (options de l'intégration) et survit aux redémarrages.
+- **Jamais de bascule silencieuse** : si l'agent choisi a disparu ou est indisponible, l'interrogation s'arrête avec un
+  message explicite (et la carte l'affiche) au lieu de partir vers un autre modèle (coût, qualité, confidentialité).
+- Statut en direct : « Agent actuellement utilisé : … », ou le problème détecté ; message dédié si aucun agent n'existe.
+- Nouveau service `set_ai_agent` (administrateurs ; vide = automatique) ; le champ est aussi disponible dans
+  *Paramètres → Appareils et services → Cave à Vin IA → Configurer*.
+- Capteur `sensor.cave_ia_cellar_overview` : attributs `ai_agent`, `ai_agent_effective`, `ai_agent_problem`.

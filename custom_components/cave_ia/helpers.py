@@ -62,3 +62,25 @@ def async_normalize_entity_ids(hass: HomeAssistant, entry: ConfigEntry) -> None:
             registry.async_remove(desired)
         _LOGGER.info("Entité renommée : %s → %s", reg.entity_id, desired)
         registry.async_update_entity(reg.entity_id, new_entity_id=desired)
+
+
+def parse_shelves(raw: Any, dimension: int) -> list[int]:
+    """Positions de clayettes (« 3,6 » ou liste) : entiers uniques, 1 ≤ n < dimension. Lève ValueError sinon."""
+    if raw is None:
+        return []
+    items = raw if isinstance(raw, (list, tuple)) else str(raw).replace(";", ",").split(",")
+    values: set[int] = set()
+    for item in items:
+        text = str(item).strip()
+        if not text:
+            continue
+        if not text.isdigit():
+            raise ValueError(f"« {text} » n'est pas un nombre entier.")
+        n = int(text)
+        if not 1 <= n < dimension:
+            raise ValueError(
+                f"Clayette {n} invalide : elle doit être comprise entre 1 et {dimension - 1} "
+                f"(séparation après la ligne/colonne n°, pour {dimension} au total)."
+            )
+        values.add(n)
+    return sorted(values)

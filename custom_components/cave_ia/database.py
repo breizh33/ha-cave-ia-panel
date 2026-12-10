@@ -239,6 +239,14 @@ class CaveDatabase:
                 out.append(r["slot"])
         return sorted(out, key=_slot_key)
 
+    @_locked
+    def release_orphan_slots(self) -> int:
+        """Libère les cases occupées situées hors de la grille : les bouteilles redeviennent « à ranger »."""
+        orphans = self.get_orphan_slots()
+        with self._conn:
+            self._conn.executemany("DELETE FROM casier WHERE slot = ?", [(s,) for s in orphans])
+        return len(orphans)
+
     def _slot_is_valid(self, slot: str) -> bool:
         m = _SLOT_RE.match(slot)
         if not m:

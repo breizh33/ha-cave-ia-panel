@@ -126,3 +126,54 @@ migrate_existing_cellar:
       description: "Chemin du plan JSON historique (par défaut <config>/www/cave/cave_plan.json). Réservé aux administrateurs."
 render_layout_html:
   name: Rafraîchir le visuel du casier
+
+set_cellar_layout:
+  name: Modifier les dimensions de la cave
+  description: >-
+    Change le nombre de lignes / colonnes et la position des clayettes à chaud (sans redémarrage).
+    Réduire la grille ne supprime aucune bouteille : celles hors grille sont conservées et signalées.
+    Réservé aux administrateurs.
+  fields:
+    nb_lignes:
+      name: Nombre de lignes
+      example: 8
+      selector:
+        number:
+          min: 1
+          max: 50
+    nb_colonnes:
+      name: Nombre de colonnes
+      example: 10
+      selector:
+        number:
+          min: 1
+          max: 50
+    positions_clayettes:
+      name: Clayettes horizontales
+      description: "Séparation après chaque ligne indiquée (ex. 3,6)."
+      example: "3,6"
+    positions_clayettes_verticales:
+      name: Clayettes verticales
+      description: "Séparation après chaque colonne indiquée (ex. 2,5,8)."
+      example: "2,5,8"
+
+release_out_of_grid_slots:
+  name: Libérer les cases hors grille
+  description: >-
+    Retire du plan les bouteilles situées hors de la grille actuelle : elles redeviennent « à ranger ».
+    Réservé aux administrateurs.
+
+set_ai_agent:
+  name: Choisir l'agent IA
+  description: >-
+    Choisit l'entité « Tâche IA » (ai_task) utilisée pour toutes les interrogations de la cave
+    (recherche de vin, scan d'étiquette, accords, audit…). Laisser vide pour le choix automatique.
+    Réservé aux administrateurs.
+  fields:
+    entity_id:
+      name: Agent IA
+      description: "Entité ai_task à utiliser (vide = automatique)."
+      example: "ai_task.google_ai_task"
+      selector:
+        entity:
+          domain: ai_task

@@ -14,6 +14,7 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import DOMAIN, EVENT_UPDATED
+from .gemini import resolve_ai_entity
 from .helpers import field_value
 
 _LOGGER = logging.getLogger(__name__)
@@ -110,6 +111,15 @@ class CaveSupersensor(_BaseCaveSensor):
             "shelves_v": self._store.get("shelves_v", ""),
             "slots_map": snap["slots"],
             "prioritaires": snap["prio"],
+            **self._ai_attrs(),
+        }
+
+    def _ai_attrs(self) -> dict[str, Any]:
+        effective, problem = resolve_ai_entity(self.hass)
+        return {
+            "ai_agent": self._store.get("ai_entity", ""),  # vide = automatique
+            "ai_agent_effective": effective or "",
+            "ai_agent_problem": problem,
         }
 
 

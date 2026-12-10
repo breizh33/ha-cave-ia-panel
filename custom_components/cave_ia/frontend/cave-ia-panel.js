@@ -1,4 +1,4 @@
-/* Cave à Vin IA — panel (v0.8.17)
+/* Cave à Vin IA — panel (v0.8.19)
  * Toutes les valeurs dynamiques injectées dans le DOM passent par html`...` (échappement automatique).
  */
 class RawHtml {
@@ -147,7 +147,7 @@ class CaveIaPanel extends HTMLElement {
   }
 
   _getTrackedEntityIds(states) {
-    const dynamicIds = Object.keys(states || {}).filter((k) => k.includes('cave_ia'));
+    const dynamicIds = Object.keys(states || {}).filter((k) => k.includes('cave_ia') || k.startsWith('ai_task.'));
     return Array.from(new Set([...CAVE_ENTITY_IDS, ...dynamicIds]));
   }
 
@@ -1163,6 +1163,63 @@ class CaveIaPanel extends HTMLElement {
 
           <!-- ONGLET 4 : CONFIGURATION & MAINTENANCE -->
           <section id="tab-config" class="tab-content" style="display:none;">
+            <div class="card" id="cfg-layout-card" style="margin-bottom:16px;">
+              <h3>📐 Dimensions de la cave</h3>
+              <p style="font-size:12px; color:var(--text-muted); margin:0 0 12px 0;">
+                Nombre de lignes et de colonnes du casier, et position des clayettes (les séparations qui forment les
+                compartiments du plan). La modification s'applique <strong>immédiatement</strong>, sans redémarrage.
+              </p>
+              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:12px;">
+                <div class="field">
+                  <label for="cfg-rows">Nombre de lignes (rangées)</label>
+                  <input id="cfg-rows" type="number" min="1" max="50" step="1" inputmode="numeric" />
+                </div>
+                <div class="field">
+                  <label for="cfg-cols">Nombre de colonnes</label>
+                  <input id="cfg-cols" type="number" min="1" max="50" step="1" inputmode="numeric" />
+                </div>
+                <div class="field">
+                  <label for="cfg-shelves-h">Clayettes horizontales <span style="font-weight:400;">(ex. 3,6)</span></label>
+                  <input id="cfg-shelves-h" type="text" placeholder="3,6" autocomplete="off" />
+                </div>
+                <div class="field">
+                  <label for="cfg-shelves-v">Clayettes verticales <span style="font-weight:400;">(ex. 2,5,8)</span></label>
+                  <input id="cfg-shelves-v" type="text" placeholder="2,5,8" autocomplete="off" />
+                </div>
+              </div>
+              <p style="font-size:11px; color:var(--text-muted); margin:0 0 6px 0;">
+                « 3,6 » = une séparation après la 3<sup>e</sup> et après la 6<sup>e</sup> ligne (resp. colonne).
+                Chaque valeur doit être comprise entre 1 et (dimension − 1).
+              </p>
+              <div id="cfg-layout-summary" style="font-size:12px; color:var(--text-muted); margin:6px 0;"></div>
+              <div id="cfg-layout-error" style="font-size:12px; color:#ef4444; font-weight:600; min-height:16px;"></div>
+              <div class="btn-row">
+                <button id="btn-layout-apply" class="action primary">✅ Appliquer les dimensions</button>
+                <button id="btn-layout-reset" class="action">↩ Annuler les modifications</button>
+              </div>
+              <div id="cfg-orphans" style="display:none; margin-top:12px; padding:10px 12px; border-radius:10px; background:rgba(245,158,11,.12); border:1px solid #f59e0b; font-size:12px; color:var(--text-main);">
+                <div id="cfg-orphans-text" style="margin-bottom:8px;"></div>
+                <button id="btn-release-orphans" class="action">📤 Remettre ces bouteilles « à ranger »</button>
+              </div>
+            </div>
+            <div class="card" id="cfg-ai-card" style="margin-bottom:16px;">
+              <h3>🤖 Agent IA</h3>
+              <p style="font-size:12px; color:var(--text-muted); margin:0 0 12px 0;">
+                Entité « Tâche IA » (<code>ai_task</code>) utilisée pour <strong>toutes les interrogations</strong> :
+                recherche de vin, scan d'étiquette, accords mets-vins, audit de cave, opportunité d'achat.
+                En mode automatique, l'agent Google est utilisé s'il existe, sinon le premier disponible.
+                Pour le scan d'étiquette, choisissez un modèle capable de lire des images.
+              </p>
+              <div class="field">
+                <label for="cfg-ai-agent">Agent utilisé pour les interrogations</label>
+                <select id="cfg-ai-agent"></select>
+              </div>
+              <div id="cfg-ai-status" style="font-size:12px; margin:6px 0; min-height:16px;"></div>
+              <div class="btn-row">
+                <button id="btn-ai-apply" class="action primary">✅ Appliquer l'agent</button>
+                <button id="btn-ai-reset" class="action">↩ Annuler</button>
+              </div>
+            </div>
             <div class="grid-2-equal">
               <div class="card">
                 <h3>🛠️ Actions de maintenance & import</h3>
@@ -1198,7 +1255,8 @@ class CaveIaPanel extends HTMLElement {
                   <label><input type="checkbox" id="sw-show-legend" style="width:auto; margin-right:6px;" /> Afficher Légende</label>
                 </div>
                 <p style="font-size:12px; color:var(--text-muted); margin-top:12px;">
-                  Les compartiments du plan de cave sont définis par les <strong>clayettes horizontales et verticales</strong> dans <em>Paramètres → Appareils et services → Cave à Vin IA → Configurer</em>. Chaque valeur place une séparation <strong>entre</strong> la ligne/colonne N et N+1 (0 = paroi extérieure).
+                  Les compartiments du plan de cave sont définis par les <strong>clayettes horizontales et verticales</strong>
+                  réglées dans la carte <em>📐 Dimensions de la cave</em>, en haut de cet onglet.
                 </p>
               </div>
             </div>
@@ -1245,6 +1303,230 @@ class CaveIaPanel extends HTMLElement {
     `;
 
     this._bindEvents();
+  }
+
+  // ------------------------------------------------------------------ Dimensions de la cave
+  _readLayoutForm() {
+    const q = (id) => this.querySelector(id);
+    return {
+      rows: parseInt(q('#cfg-rows').value, 10),
+      cols: parseInt(q('#cfg-cols').value, 10),
+      shH: q('#cfg-shelves-h').value,
+      shV: q('#cfg-shelves-v').value,
+    };
+  }
+
+  _validateLayoutForm() {
+    const { rows, cols, shH, shV } = this._readLayoutForm();
+    const dimOk = (n) => Number.isInteger(n) && n >= 1 && n <= 50;
+    if (!dimOk(rows)) return { ok: false, msg: 'Le nombre de lignes doit être un entier entre 1 et 50.' };
+    if (!dimOk(cols)) return { ok: false, msg: 'Le nombre de colonnes doit être un entier entre 1 et 50.' };
+    const parse = (raw, dim, label) => {
+      const out = new Set();
+      for (const part of String(raw).replace(/;/g, ',').split(',')) {
+        const t = part.trim();
+        if (!t) continue;
+        if (!/^\d+$/.test(t)) return { err: `${label} : « ${t} » n'est pas un nombre entier.` };
+        const n = parseInt(t, 10);
+        if (n < 1 || n >= dim) return { err: `${label} : ${n} invalide (entre 1 et ${dim - 1} pour ${dim} au total).` };
+        out.add(n);
+      }
+      return { list: Array.from(out).sort((a, b) => a - b) };
+    };
+    const h = parse(shH, rows, 'Clayettes horizontales');
+    if (h.err) return { ok: false, msg: h.err };
+    const v = parse(shV, cols, 'Clayettes verticales');
+    if (v.err) return { ok: false, msg: v.err };
+    return {
+      ok: true,
+      rows,
+      cols,
+      shelvesH: h.list.join(','),
+      shelvesV: v.list.join(','),
+      blocks: (h.list.length + 1) * (v.list.length + 1),
+    };
+  }
+
+  _updateLayoutHint() {
+    const err = this.querySelector('#cfg-layout-error');
+    const sum = this.querySelector('#cfg-layout-summary');
+    const btn = this.querySelector('#btn-layout-apply');
+    if (!err || !sum || !btn) return;
+    const res = this._validateLayoutForm();
+    err.textContent = res.ok ? '' : res.msg;
+    const isAdmin = !(this._hass && this._hass.user && this._hass.user.is_admin === false);
+    btn.disabled = !res.ok || !isAdmin;
+    if (res.ok) {
+      sum.textContent = `${res.rows} × ${res.cols} = ${res.rows * res.cols} emplacements • ${res.blocks} compartiment${res.blocks > 1 ? 's' : ''}`;
+    } else {
+      sum.textContent = '';
+    }
+    if (!isAdmin) err.textContent = 'Réservé aux administrateurs de Home Assistant.';
+  }
+
+  _syncLayoutForm(attrs) {
+    const rowsEl = this.querySelector('#cfg-rows');
+    if (!rowsEl || this._layoutDirty) return;
+    const set = (id, v) => {
+      const el = this.querySelector(id);
+      if (el && document.activeElement !== el && v !== undefined && v !== null) el.value = String(v);
+    };
+    set('#cfg-rows', attrs.nb_lignes);
+    set('#cfg-cols', attrs.nb_colonnes);
+    set('#cfg-shelves-h', attrs.shelves_h);
+    set('#cfg-shelves-v', attrs.shelves_v);
+    this._updateLayoutHint();
+
+    const orphans = Array.isArray(attrs.hors_grille) ? attrs.hors_grille : [];
+    const box = this.querySelector('#cfg-orphans');
+    if (box) {
+      box.style.display = orphans.length ? 'block' : 'none';
+      const txt = this.querySelector('#cfg-orphans-text');
+      if (txt && orphans.length) {
+        const shown = orphans.slice(0, 8).join(', ') + (orphans.length > 8 ? '…' : '');
+        txt.textContent = `⚠️ ${orphans.length} case(s) occupée(s) se trouvent hors de la grille actuelle (${shown}). `
+          + 'Ces bouteilles sont conservées mais invisibles sur le plan.';
+      }
+    }
+  }
+
+  _bindLayoutForm() {
+    ['#cfg-rows', '#cfg-cols', '#cfg-shelves-h', '#cfg-shelves-v'].forEach((id) => {
+      this.querySelector(id).addEventListener('input', () => {
+        this._layoutDirty = true;
+        this._updateLayoutHint();
+      });
+    });
+    this.querySelector('#btn-layout-reset').addEventListener('click', () => {
+      this._layoutDirty = false;
+      const sup = this._findEntity('sensor.cave_ia_cellar_overview', 'nb_lignes');
+      this._syncLayoutForm((sup && sup.attributes) || {});
+    });
+    this.querySelector('#btn-layout-apply').addEventListener('click', async () => {
+      const res = this._validateLayoutForm();
+      if (!res.ok) { this._toast(`❌ ${res.msg}`, true); return; }
+      const sup = this._findEntity('sensor.cave_ia_cellar_overview', 'nb_lignes');
+      const cur = (sup && sup.attributes) || {};
+      const shrinks = res.rows < Number(cur.nb_lignes || 0) || res.cols < Number(cur.nb_colonnes || 0);
+      if (shrinks && !confirm('Réduire la grille : les bouteilles placées hors de la nouvelle grille seront conservées '
+        + 'en base mais n\'apparaîtront plus sur le plan (vous pourrez les remettre « à ranger »). Continuer ?')) return;
+      const btn = this.querySelector('#btn-layout-apply');
+      btn.disabled = true;
+      try {
+        const out = await this._callAiService('set_cellar_layout', {
+          nb_lignes: res.rows,
+          nb_colonnes: res.cols,
+          positions_clayettes: res.shelvesH,
+          positions_clayettes_verticales: res.shelvesV,
+        });
+        this._layoutDirty = false;
+        const orphans = (out && Array.isArray(out.hors_grille)) ? out.hors_grille : [];
+        this._toast(orphans.length
+          ? `⚠️ Dimensions appliquées (${res.rows}×${res.cols}) — ${orphans.length} bouteille(s) hors grille conservée(s).`
+          : `✅ Dimensions appliquées : ${res.rows} × ${res.cols}`, orphans.length > 0);
+        const fb = this.querySelector('#cfg-action-feedback');
+        if (fb) fb.textContent = `Cave redimensionnée : ${res.rows} lignes × ${res.cols} colonnes.`;
+      } catch (err) {
+        this._toast(`❌ ${(err && err.message) || err}`, true);
+      } finally {
+        this._updateLayoutHint();
+      }
+    });
+    this.querySelector('#btn-release-orphans').addEventListener('click', async () => {
+      if (!confirm('Retirer du plan toutes les bouteilles situées hors de la grille ? Elles redeviendront « à ranger ».')) return;
+      try {
+        const out = await this._callAiService('release_out_of_grid_slots', {});
+        this._toast(`✅ ${(out && out.liberees) || 0} bouteille(s) remise(s) « à ranger ».`);
+      } catch (err) {
+        this._toast(`❌ ${(err && err.message) || err}`, true);
+      }
+    });
+  }
+
+  // ------------------------------------------------------------------ Agent IA
+  _getAiAgents() {
+    const states = (this._hass && this._hass.states) || {};
+    return Object.keys(states)
+      .filter((k) => k.startsWith('ai_task.'))
+      .sort()
+      .map((id) => {
+        const e = states[id];
+        const name = (e.attributes && e.attributes.friendly_name) || id;
+        return { id, name, unavailable: e.state === 'unavailable' };
+      });
+  }
+
+  _syncAiForm(attrs) {
+    const sel = this.querySelector('#cfg-ai-agent');
+    if (!sel) return;
+    const agents = this._getAiAgents();
+    const configured = String(attrs.ai_agent || '');
+    const effective = String(attrs.ai_agent_effective || '');
+    const problem = String(attrs.ai_agent_problem || '');
+
+    if (!this._aiDirty && document.activeElement !== sel) {
+      const known = new Set(agents.map((a) => a.id));
+      const opts = [html`<option value="">Automatique (Google en priorité, sinon le premier disponible)</option>`];
+      if (configured && !known.has(configured)) {
+        opts.push(html`<option value="${configured}">⚠️ ${configured} (introuvable)</option>`);
+      }
+      agents.forEach((a) => {
+        opts.push(html`<option value="${a.id}">${a.name} — ${a.id}${a.unavailable ? ' (indisponible)' : ''}</option>`);
+      });
+      this._setHtml('ai-agent-options', sel, opts.map((o) => o.v).join(''));
+      sel.value = configured;
+    }
+
+    const status = this.querySelector('#cfg-ai-status');
+    if (status) {
+      if (!agents.length) {
+        status.style.color = '#ef4444';
+        status.textContent = 'Aucun agent IA détecté : configurez une intégration IA (Google Generative AI, OpenAI, '
+          + 'Anthropic…) avec une entité Tâche IA (Home Assistant ≥ 2025.8).';
+      } else if (problem) {
+        status.style.color = '#ef4444';
+        status.textContent = `❌ ${problem}`;
+      } else {
+        status.style.color = 'var(--text-muted)';
+        status.textContent = `Agent actuellement utilisé : ${effective || '—'}${configured ? '' : ' (automatique)'}`;
+      }
+    }
+    const btn = this.querySelector('#btn-ai-apply');
+    const isAdmin = !(this._hass && this._hass.user && this._hass.user.is_admin === false);
+    if (btn) btn.disabled = !isAdmin;
+    sel.disabled = !isAdmin;
+    if (!isAdmin && status) {
+      status.style.color = '#ef4444';
+      status.textContent = 'Réservé aux administrateurs de Home Assistant.';
+    }
+  }
+
+  _bindAiForm() {
+    this.querySelector('#cfg-ai-agent').addEventListener('change', () => { this._aiDirty = true; });
+    this.querySelector('#btn-ai-reset').addEventListener('click', () => {
+      this._aiDirty = false;
+      this._htmlCache['ai-agent-options'] = null;
+      const sup = this._findEntity('sensor.cave_ia_cellar_overview', 'nb_lignes');
+      this._syncAiForm((sup && sup.attributes) || {});
+    });
+    this.querySelector('#btn-ai-apply').addEventListener('click', async () => {
+      const value = this.querySelector('#cfg-ai-agent').value;
+      const btn = this.querySelector('#btn-ai-apply');
+      btn.disabled = true;
+      try {
+        const out = await this._callAiService('set_ai_agent', { entity_id: value });
+        this._aiDirty = false;
+        if (out && out.probleme) {
+          this._toast(`⚠️ Agent enregistré, mais : ${out.probleme}`, true);
+        } else {
+          this._toast(value ? `✅ Agent IA : ${value}` : '✅ Agent IA : sélection automatique');
+        }
+      } catch (err) {
+        this._toast(`❌ ${(err && err.message) || err}`, true);
+      } finally {
+        btn.disabled = false;
+      }
+    });
   }
 
   _refreshLayout() {
@@ -1705,6 +1987,8 @@ class CaveIaPanel extends HTMLElement {
       }
     });
 
+    this._bindLayoutForm();
+    this._bindAiForm();
     this._bindAction('#btn-autofill', 'auto_fill_cellar', {}, 'Remplissage automatique exécuté.');
     this._bindAction('#btn-merge', 'merge_duplicates', {}, 'Fusion des doublons terminée.');
     this._bindAction('#btn-clear-plan', 'clear_cellar', {}, 'Plan de cave vidé.', 'Vider tout le plan de cave ?');
@@ -1976,6 +2260,8 @@ class CaveIaPanel extends HTMLElement {
     const catEnt = this._findEntity('sensor.cave_ia_filtered_wines', 'vins');
 
     const supAttrs = (supEnt && supEnt.attributes) || {};
+    this._syncLayoutForm(supAttrs);
+    this._syncAiForm(supAttrs);
     const stockAttrs = (stockEnt && stockEnt.attributes) || {};
     const vinsList = (catEnt && catEnt.attributes && catEnt.attributes.vins) || [];
 

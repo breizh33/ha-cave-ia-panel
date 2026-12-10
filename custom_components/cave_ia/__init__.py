@@ -16,6 +16,7 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError,
 from homeassistant.helpers import config_validation as cv
 
 from .const import (
+    CONF_AI_ENTITY,
     CONF_COLS,
     CONF_ROWS,
     CONF_SHELVES_H,
@@ -45,7 +46,8 @@ from .gemini import (
     fetch_wine_from_gemini,
     scan_label_with_gemini,
 )
-from .helpers import async_normalize_entity_ids, field_value, notify_updated
+from .gemini import resolve_ai_entity
+from .helpers import async_normalize_entity_ids, field_value, notify_updated, parse_shelves
 from .renderer import build_cellar_html
 
 _LOGGER = logging.getLogger(__name__)
@@ -98,6 +100,10 @@ async def _async_update_listener(hass: HomeAssistant, entry: ConfigEntry) -> Non
     store = hass.data.get(DOMAIN, {}).get(entry.entry_id)
     cfg = {**entry.data, **entry.options}
     if store:
+        new_ai = str(cfg.get(CONF_AI_ENTITY) or "")
+        if new_ai != store.get("ai_entity", ""):  # changement d'agent IA : appliqué à chaud, sans rechargement
+            store["ai_entity"] = new_ai
+            notify_updated(hass, store)
         same = (
             store.get("rows") == int(cfg.get(CONF_ROWS, DEFAULT_ROWS))
             and store.get("cols") == int(cfg.get(CONF_COLS, DEFAULT_COLS))
@@ -468,6 +474,52 @@ def _register_services(hass: HomeAssistant) -> None:
         await hass.async_add_executor_job(store["db"].import_legacy_data, vins_attr, plan_file)
         notify_updated(hass, store)
 
+    async def handle_set_cellar_layout(call: ServiceCall) -> dict[str, Any]:
+        """Modifie lignes / colonnes / clayettes À CHAUD (sans rechargement de l'intégration)."""
+        await _require_admin(hass, call)
+        store = _get_store(hass)
+        entry = hass.config_entries.async_get_entry(store["entry_id"])
+        rows = int(call.data.get("nb_lignes", store["rows"]))
+        cols = int(call.data.get("nb_colonnes", store["cols"]))
+        try:
+            shelves_h = parse_shelves(call.data.get("positions_clayettes", store["shelves_h"]), rows)
+            shelves_v = parse_shelves(call.data.get("positions_clayettes_verticales", store["shelves_v"]), cols)
+        except ValueError as err:
+            raise ServiceValidationError(str(err)) from err
+        sh, sv = ",".join(map(str, shelves_h)), ",".join(map(str, shelves_v))
+        orphans = await hass.async_add_executor_job(store["db"].sync_grid_slots, rows, cols)
+        store.update(rows=rows, cols=cols, shelves_h=sh, shelves_v=sv, orphans=orphans)
+        if entry is not None:  # le store est déjà à jour : l'écouteur ne déclenche pas de rechargement
+            hass.config_entries.async_update_entry(entry, options={
+                **entry.options, CONF_ROWS: rows, CONF_COLS: cols, CONF_SHELVES_H: sh, CONF_SHELVES_V: sv})
+        notify_updated(hass, store)
+        return {"nb_lignes": rows, "nb_colonnes": cols, "positions_clayettes": sh,
+                "positions_clayettes_verticales": sv, "hors_grille": orphans}
+
+    async def handle_set_ai_agent(call: ServiceCall) -> dict[str, Any]:
+        """Choisit l'entité ai_task utilisée pour toutes les interrogations IA (vide = automatique)."""
+        await _require_admin(hass, call)
+        store = _get_store(hass)
+        entity_id = str(call.data.get("entity_id") or "").strip()
+        if entity_id:
+            if not entity_id.startswith("ai_task.") or hass.states.get(entity_id) is None:
+                raise ServiceValidationError(f"« {entity_id} » n'est pas une entité ai_task connue.")
+        store["ai_entity"] = entity_id
+        entry = hass.config_entries.async_get_entry(store["entry_id"])
+        if entry is not None:
+            hass.config_entries.async_update_entry(entry, options={**entry.options, CONF_AI_ENTITY: entity_id})
+        notify_updated(hass, store)
+        effective, problem = resolve_ai_entity(hass)
+        return {"entity_id": entity_id, "effectif": effective or "", "probleme": problem}
+
+    async def handle_release_out_of_grid_slots(call: ServiceCall) -> dict[str, Any]:
+        await _require_admin(hass, call)
+        store = _get_store(hass)
+        released = await hass.async_add_executor_job(store["db"].release_orphan_slots)
+        store["orphans"] = []
+        notify_updated(hass, store)
+        return {"liberees": released}
+
     async def handle_render_layout_html(call: ServiceCall) -> None:
         notify_updated(hass, _get_store(hass))
 
@@ -499,6 +551,13 @@ def _register_services(hass: HomeAssistant) -> None:
         "migrate_existing_cellar": (handle_migrate_existing_cellar, vol.Schema({
             vol.Optional("source_entity", default="sensor.cave_a_vin_supersensor"): str,
             vol.Optional("plan_path"): str})),
+        "set_cellar_layout": (handle_set_cellar_layout, vol.Schema({
+            vol.Optional("nb_lignes"): vol.All(vol.Coerce(int), vol.Range(min=1, max=50)),
+            vol.Optional("nb_colonnes"): vol.All(vol.Coerce(int), vol.Range(min=1, max=50)),
+            vol.Optional("positions_clayettes"): vol.Any(str, [vol.Coerce(int)]),
+            vol.Optional("positions_clayettes_verticales"): vol.Any(str, [vol.Coerce(int)])})),
+        "set_ai_agent": (handle_set_ai_agent, vol.Schema({vol.Optional("entity_id", default=""): str})),
+        "release_out_of_grid_slots": (handle_release_out_of_grid_slots, vol.Schema({})),
         "render_layout_html": (handle_render_layout_html, vol.Schema({})),
         "scan_wine_label": (handle_scan_wine_label, vol.Schema({
             vol.Required("image_data"): str, vol.Optional("mime_type", default="image/jpeg"): str,
@@ -518,6 +577,9 @@ def _register_services(hass: HomeAssistant) -> None:
         "audit_cellar",
         "evaluate_purchase",
         "advise_sommelier",
+        "set_cellar_layout",
+        "set_ai_agent",
+        "release_out_of_grid_slots",
     }
     for name, (handler, schema) in services.items():
         if name in ai_response_services:
@@ -564,6 +626,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         "shelves_v": shelves_v,
         "rev": 0,
         "orphans": orphans,
+        "entry_id": entry.entry_id,
+        "ai_entity": str(cfg.get(CONF_AI_ENTITY) or ""),
         "locks": {"search": asyncio.Lock(), "advice": asyncio.Lock()},
         "ui": {
             "dark_mode": bool(entry.options.get("dark_mode", False)),

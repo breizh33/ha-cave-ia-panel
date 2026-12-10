@@ -1,10 +1,11 @@
 DOMAIN = "cave_ia"
-INTEGRATION_VERSION = "0.8.17"
+INTEGRATION_VERSION = "0.8.19"
 
 CONF_ROWS = "nb_lignes"
 CONF_COLS = "nb_colonnes"
 CONF_SHELVES_H = "positions_clayettes"
 CONF_SHELVES_V = "positions_clayettes_verticales"
+CONF_AI_ENTITY = "ai_task_entity"  # vide = choix automatique
 
 DEFAULT_ROWS = 8
 DEFAULT_COLS = 10

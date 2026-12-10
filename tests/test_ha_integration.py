@@ -184,3 +184,171 @@ async def test_drifted_entity_ids_are_renamed_on_setup(hass):
     await hass.async_block_till_done()
     assert hass.states.get("sensor.cave_ia_cellar_overview") is not None
     assert hass.states.get("sensor.cave_ia_cellar_overview_2") is None
+
+
+# --------------------------------------------------------------------------- #
+# Dimensions de la cave modifiables à chaud (onglet Configuration)
+# --------------------------------------------------------------------------- #
+async def _layout(hass, **data):
+    return await hass.services.async_call(DOMAIN, "set_cellar_layout", data, blocking=True, return_response=True)
+
+
+async def test_set_cellar_layout_applies_live_without_reload(hass, hass_ws_client):
+    entry = await _setup(hass)
+    store = hass.data[DOMAIN][entry.entry_id]
+    db_before = store["db"]
+    res = await _layout(hass, nb_lignes=6, nb_colonnes=4, positions_clayettes="2,4", positions_clayettes_verticales=[2])
+    await hass.async_block_till_done()
+    assert res == {"nb_lignes": 6, "nb_colonnes": 4, "positions_clayettes": "2,4",
+                   "positions_clayettes_verticales": "2", "hors_grille": []}
+    assert hass.data[DOMAIN][entry.entry_id]["db"] is db_before  # pas de rechargement
+    assert entry.state is ConfigEntryState.LOADED
+    assert (entry.options["nb_lignes"], entry.options["nb_colonnes"]) == (6, 4)
+    ov = hass.states.get("sensor.cave_ia_cellar_overview")
+    assert (ov.attributes["nb_lignes"], ov.attributes["nb_colonnes"]) == (6, 4)
+    assert (ov.attributes["shelves_h"], ov.attributes["shelves_v"]) == ("2,4", "2")
+    client = await hass_ws_client(hass)
+    await client.send_json({"id": 1, "type": "cave_ia/layout"})
+    html = (await client.receive_json())["result"]["html"]
+    assert html.count("data-slot=") >= 24
+
+
+async def test_set_cellar_layout_survives_restart_values(hass):
+    """Les valeurs persistent dans les options : un rechargement relit les nouvelles dimensions."""
+    entry = await _setup(hass)
+    await _layout(hass, nb_lignes=3, nb_colonnes=3, positions_clayettes="", positions_clayettes_verticales="")
+    await hass.async_block_till_done()
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    store = hass.data[DOMAIN][entry.entry_id]
+    assert (store["rows"], store["cols"]) == (3, 3)
+
+
+@pytest.mark.parametrize("data", [
+    {"nb_lignes": 4, "positions_clayettes": "4"},          # = dimension
+    {"nb_colonnes": 5, "positions_clayettes_verticales": "0"},
+    {"positions_clayettes": "a,b"},
+    {"nb_lignes": 3, "positions_clayettes": "2"},           # ok -> contrôle de non-régression plus bas
+])
+async def test_set_cellar_layout_validation(hass, data):
+    await _setup(hass)
+    if data == {"nb_lignes": 3, "positions_clayettes": "2"}:
+        res = await _layout(hass, **data)
+        assert res["positions_clayettes"] == "2"
+        return
+    with pytest.raises(ServiceValidationError):
+        await _layout(hass, **data)
+
+
+async def test_set_cellar_layout_rejects_stale_shelves_when_shrinking(hass):
+    await _setup(hass)  # CFG : 4 lignes, clayette « 2 », 5 colonnes, clayette verticale « 3 »
+    with pytest.raises(ServiceValidationError):
+        await _layout(hass, nb_colonnes=3)  # la clayette verticale existante (3) n'est plus valide
+
+
+async def test_shrinking_keeps_bottles_and_release_makes_them_unplaced(hass):
+    entry = await _setup(hass)
+    await hass.services.async_call(DOMAIN, "add_wine", {"nom": "Zz", "annee": "2020", "nombre_bouteilles": 2}, blocking=True)
+    wid = hass.data[DOMAIN][entry.entry_id]["selected_wine_id"]
+    await hass.services.async_call(DOMAIN, "place_bottle", {"slot": "R4C5,R1C1", "wine_id": wid}, blocking=True)
+    res = await _layout(hass, nb_lignes=2, nb_colonnes=2, positions_clayettes="", positions_clayettes_verticales="")
+    await hass.async_block_till_done()
+    assert res["hors_grille"] == ["R4C5"]
+    st = hass.states.get("sensor.cave_ia_stock_status")
+    assert st.attributes["total_plan"] == 2 and st.attributes["hors_grille"] == ["R4C5"]  # rien n'est perdu
+    out = await hass.services.async_call(DOMAIN, "release_out_of_grid_slots", {}, blocking=True, return_response=True)
+    await hass.async_block_till_done()
+    assert out == {"liberees": 1}
+    st = hass.states.get("sensor.cave_ia_stock_status")
+    assert st.attributes["total_plan"] == 1 and st.attributes["non_rangees"] == 1 and st.attributes["hors_grille"] == []
+
+
+async def test_layout_services_are_admin_only(hass, hass_read_only_user):
+    from homeassistant.core import Context
+    from homeassistant.exceptions import Unauthorized
+    await _setup(hass)
+    ctx = Context(user_id=hass_read_only_user.id)
+    for svc, data in (("set_cellar_layout", {"nb_lignes": 5}), ("release_out_of_grid_slots", {})):
+        with pytest.raises(Unauthorized):
+            await hass.services.async_call(DOMAIN, svc, data, blocking=True, context=ctx, return_response=True)
+
+
+# --------------------------------------------------------------------------- #
+# Agent IA configurable
+# --------------------------------------------------------------------------- #
+@pytest.fixture
+def fake_ai(hass):
+    """Deux agents ai_task + un service ai_task.generate_data qui enregistre l'agent réellement appelé."""
+    from homeassistant.core import SupportsResponse
+    calls: list[str] = []
+
+    async def generate(call):
+        calls.append(call.data["entity_id"])
+        return {"conversation_id": "c", "data": '{"nom": {"valeur": "Pomerol X"}, "annee": {"valeur": "2010"}, '
+                                                '"couleur": {"valeur": "Rouge"}}'}
+
+    hass.services.async_register("ai_task", "generate_data", generate, supports_response=SupportsResponse.ONLY)
+    hass.states.async_set("ai_task.google_ai_task", "unknown", {"friendly_name": "Google AI Task"})
+    hass.states.async_set("ai_task.openai_task", "unknown", {"friendly_name": "OpenAI Task"})
+    return calls
+
+
+async def test_ai_requests_use_the_chosen_agent(hass, fake_ai):
+    entry = await _setup(hass)
+    await hass.services.async_call(DOMAIN, "lookup_wine", {"nom": "Pomerol"}, blocking=True, return_response=True)
+    assert fake_ai == ["ai_task.google_ai_task"]  # automatique : Google en priorité
+    res = await hass.services.async_call(DOMAIN, "set_ai_agent", {"entity_id": "ai_task.openai_task"},
+                                         blocking=True, return_response=True)
+    await hass.async_block_till_done()
+    assert res == {"entity_id": "ai_task.openai_task", "effectif": "ai_task.openai_task", "probleme": ""}
+    await hass.services.async_call(DOMAIN, "lookup_wine", {"nom": "Pomerol"}, blocking=True, return_response=True)
+    await hass.services.async_call(DOMAIN, "pair_food_wine", {"plat": "boeuf"}, blocking=True, return_response=True)
+    assert fake_ai[1:] == ["ai_task.openai_task", "ai_task.openai_task"]
+    assert entry.options["ai_task_entity"] == "ai_task.openai_task"
+    ov = hass.states.get("sensor.cave_ia_cellar_overview")
+    assert ov.attributes["ai_agent"] == "ai_task.openai_task" and ov.attributes["ai_agent_effective"] == "ai_task.openai_task"
+    # retour à l'automatique
+    await hass.services.async_call(DOMAIN, "set_ai_agent", {"entity_id": ""}, blocking=True, return_response=True)
+    await hass.services.async_call(DOMAIN, "lookup_wine", {"nom": "Pomerol"}, blocking=True, return_response=True)
+    assert fake_ai[-1] == "ai_task.google_ai_task"
+
+
+async def test_chosen_agent_survives_reload_and_is_never_silently_replaced(hass, fake_ai):
+    entry = await _setup(hass)
+    await hass.services.async_call(DOMAIN, "set_ai_agent", {"entity_id": "ai_task.openai_task"}, blocking=True,
+                                   return_response=True)
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.data[DOMAIN][entry.entry_id]["ai_entity"] == "ai_task.openai_task"
+    hass.states.async_remove("ai_task.openai_task")
+    with pytest.raises(HomeAssistantError) as err:
+        await hass.services.async_call(DOMAIN, "lookup_wine", {"nom": "Pomerol"}, blocking=True, return_response=True)
+    assert "ai_task.openai_task" in str(err.value) and "introuvable" in str(err.value)
+    assert fake_ai == []  # aucun appel parti vers un autre modèle
+    await hass.async_block_till_done()
+    assert "introuvable" in hass.states.get("sensor.cave_ia_cellar_overview").attributes["ai_agent_problem"]
+
+
+async def test_set_ai_agent_validation_and_admin(hass, fake_ai, hass_read_only_user):
+    from homeassistant.core import Context
+    from homeassistant.exceptions import Unauthorized
+    await _setup(hass)
+    for bad in ("sensor.cave_ia_stock_status", "ai_task.n_existe_pas"):
+        with pytest.raises(ServiceValidationError):
+            await hass.services.async_call(DOMAIN, "set_ai_agent", {"entity_id": bad}, blocking=True, return_response=True)
+    with pytest.raises(Unauthorized):
+        await hass.services.async_call(DOMAIN, "set_ai_agent", {"entity_id": "ai_task.openai_task"}, blocking=True,
+                                       return_response=True, context=Context(user_id=hass_read_only_user.id))
+
+
+async def test_options_flow_can_set_and_clear_ai_agent(hass, fake_ai):
+    entry = await _setup(hass)
+    r = await hass.config_entries.options.async_init(entry.entry_id)
+    r = await hass.config_entries.options.async_configure(r["flow_id"], {**CFG, "ai_task_entity": "ai_task.openai_task"})
+    assert r["type"] == "create_entry"
+    await hass.async_block_till_done()
+    assert hass.data[DOMAIN][entry.entry_id]["ai_entity"] == "ai_task.openai_task"  # appliqué à chaud
+    r = await hass.config_entries.options.async_init(entry.entry_id)
+    r = await hass.config_entries.options.async_configure(r["flow_id"], dict(CFG))  # champ vidé
+    await hass.async_block_till_done()
+    assert hass.data[DOMAIN][entry.entry_id]["ai_entity"] == "" and entry.options["ai_task_entity"] == ""
