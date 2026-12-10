@@ -83,3 +83,16 @@
 - Nouveau service `set_ai_agent` (administrateurs ; vide = automatique) ; le champ est aussi disponible dans
   *Paramètres → Appareils et services → Cave à Vin IA → Configurer*.
 - Capteur `sensor.cave_ia_cellar_overview` : attributs `ai_agent`, `ai_agent_effective`, `ai_agent_problem`.
+
+## 0.8.20 — refonte visuelle (palette et bandeau supérieur alignés sur la maquette « Homelab »)
+
+- **Bandeau « nuit étoilée »** : dégradé bleu nuit, étoiles, lune, nuages, scène illustrée en SVG (casier, bouteille,
+  verre, cave réfrigérée 12,5 °C, fût, pousse de vigne reliés par des pointillés cyan). En thème clair : ciel de jour et soleil.
+- **En-tête** : pastille ronde blanche avec verre à vin, titre « Cave à Vin IA », sous-titre dynamique
+  (« N bouteilles · N références · N à ranger »), **pastille d'alerte blanche** (« À boire en priorité : N », point rouge ;
+  « Rien d'urgent », point vert), boutons ronds **thème** et **actualiser** (↻).
+- **Barre d'onglets** pleine largeur en pilules : onglet actif en vert d'eau teinté, comme sur la maquette.
+- **Palette** : accent vert d'eau unique (`--accent`) à la place du bleu, rouge corail et ambre pour les états,
+  fonds gris-bleu sombres (#13161b / #25282e / #2e3137), cartes à angles très arrondis (22 px), pastilles de statut
+  en contour. Thèmes clair et sombre complets, tous deux testés.
+- Le bouton ↻ force le redessin du plan et des listes.

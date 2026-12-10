@@ -707,3 +707,24 @@ class TestAiAgentResolution:
         for ident in ("cfg-ai-agent", "btn-ai-apply", "btn-ai-reset", "cfg-ai-status"):
             assert f'id="{ident}"' in PANEL_JS
         assert "set_ai_agent" in PANEL_JS and "ai_task." in PANEL_JS
+
+
+class TestDesign:
+    def test_single_accent_colour_for_ui_chrome(self):
+        """Plus de bleu codé en dur dans le CSS : l'interface utilise --accent (thèmes clair et sombre)."""
+        css = PANEL_JS[PANEL_JS.index("<style>"):PANEL_JS.index("</style>")]
+        assert "#0284c7" not in css and "--accent:" in css and "--accent-soft:" in css
+
+    def test_both_themes_define_all_tokens(self):
+        css = PANEL_JS[PANEL_JS.index("<style>"):PANEL_JS.index("</style>")]
+        light = css[css.index("--bg-page"):css.index("cave-ia-panel.dark-theme")]
+        dark = css[css.index("cave-ia-panel.dark-theme"):css.index(".panel-root {\n          background")]
+        for token in ("--bg-page", "--hero-bg", "--hero-text", "--bg-tabbar", "--bg-card", "--bg-subcard", "--accent",
+                      "--accent-soft", "--accent-ink", "--danger", "--warn", "--night-opacity", "--day-opacity"):
+            assert token + ":" in light and token + ":" in dark, token
+
+    def test_header_matches_reference_layout(self):
+        for ident in ("header-main-title", "header-subtitle", "header-badge-summary", "header-alert-text",
+                      "btn-toggle-theme", "btn-refresh"):
+            assert f'id="{ident}"' in PANEL_JS
+        assert 'class="tabbar"' in PANEL_JS and "hero-art" in PANEL_JS and "hero-moon" in PANEL_JS

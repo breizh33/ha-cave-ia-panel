@@ -1,4 +1,4 @@
-/* Cave à Vin IA — panel (v0.8.19)
+/* Cave à Vin IA — panel (v0.8.20)
  * Toutes les valeurs dynamiques injectées dans le DOM passent par html`...` (échappement automatique).
  */
 class RawHtml {
@@ -321,21 +321,35 @@ class CaveIaPanel extends HTMLElement {
         cave-ia-panel .panel-root,
         :host,
         .panel-root {
-          --bg-page: #f1f4f8;
-          --bg-hero: #ffffff;
+          /* Thème clair (journée) */
+          --bg-page: #eef2f6;
+          --hero-bg: linear-gradient(180deg, #b9d8f3 0%, #d9eaf8 62%, #e8f1fa 100%);
+          --hero-text: #10213d;
+          --hero-muted: #4a5d7c;
+          --night-opacity: 0;
+          --day-opacity: 1;
+          --cloud: rgba(255, 255, 255, 0.9);
+          --bg-tabbar: #ffffff;
+          --tab-hover: rgba(15, 23, 42, 0.05);
           --bg-card: #ffffff;
-          --bg-subcard: #f6f8fb;
+          --bg-subcard: #f3f6f9;
           --bg-input: #f8fafc;
-          --border-color: #dde3ec;
-          --border-strong: #cbd5e1;
-          --text-main: #0f172a;
-          --text-muted: #64748b;
-          --text-label: #475569;
-          --shadow-card: 0 2px 6px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.03);
-          --pill-bg: #eef2f6;
-          --pill-text: #475569;
-          --banner-bg: #fdf2f2;
-          --banner-border: #f8d7da;
+          --border-color: #dce3ea;
+          --border-strong: #c7d0db;
+          --text-main: #121a2b;
+          --text-muted: #647084;
+          --text-label: #46506a;
+          --shadow-card: 0 2px 8px rgba(15, 23, 42, 0.05);
+          --pill-bg: #eaeff4;
+          --pill-text: #46506a;
+          --banner-bg: #fdecee;
+          --banner-border: #f3c4c9;
+          --accent: #0e9f84;
+          --accent-strong: #0b7d68;
+          --accent-soft: rgba(14, 159, 132, 0.13);
+          --accent-ink: #ffffff;
+          --danger: #d64550;
+          --warn: #c98512;
 
           display: block;
           min-height: 100vh;
@@ -350,21 +364,35 @@ class CaveIaPanel extends HTMLElement {
         :host(.dark-theme),
         :host([data-theme="dark"]),
         .panel-root.dark {
-          --bg-page: #141414;
-          --bg-hero: #1c1c1c;
-          --bg-card: #212121;
-          --bg-subcard: #2a2a2a;
-          --bg-input: #262626;
-          --border-color: #363636;
-          --border-strong: #4a4a4a;
-          --text-main: #f3f4f6;
-          --text-muted: #9ca3af;
-          --text-label: #d1d5db;
-          --shadow-card: 0 4px 12px rgba(0, 0, 0, 0.35);
-          --pill-bg: #2e2e2e;
-          --pill-text: #d1d5db;
-          --banner-bg: #352224;
-          --banner-border: #5c3236;
+          /* Thème sombre (nuit) : palette de la maquette */
+          --bg-page: #13161b;
+          --hero-bg: linear-gradient(180deg, #22345a 0%, #16233f 58%, #101a30 100%);
+          --hero-text: #ffffff;
+          --hero-muted: #b6c1d6;
+          --night-opacity: 1;
+          --day-opacity: 0;
+          --cloud: rgba(118, 138, 184, 0.34);
+          --bg-tabbar: #2a2d33;
+          --tab-hover: rgba(255, 255, 255, 0.06);
+          --bg-card: #25282e;
+          --bg-subcard: #2e3137;
+          --bg-input: #22252a;
+          --border-color: #363a41;
+          --border-strong: #474c55;
+          --text-main: #eef1f5;
+          --text-muted: #a6adb8;
+          --text-label: #c8cdd6;
+          --shadow-card: 0 6px 18px rgba(0, 0, 0, 0.35);
+          --pill-bg: #353940;
+          --pill-text: #c8cdd6;
+          --banner-bg: #4a3034;
+          --banner-border: #5d3b40;
+          --accent: #5fd6b5;
+          --accent-strong: #46c0a0;
+          --accent-soft: rgba(95, 214, 181, 0.16);
+          --accent-ink: #0c241d;
+          --danger: #f0777f;
+          --warn: #f2b45c;
         }
 
         .panel-root {
@@ -373,17 +401,47 @@ class CaveIaPanel extends HTMLElement {
           min-height: 100vh;
         }
 
-        /* Bandeau supérieur avec plancher et illustration cave à droite */
+        /* ===== Bandeau supérieur « nuit étoilée » (aligné sur la maquette) ===== */
         .hero-strip {
           position: relative;
-          background: var(--bg-hero);
-          border-bottom: 1px solid var(--border-color);
+          background: var(--hero-bg);
           overflow: hidden;
         }
+        .hero-sky { position: absolute; inset: 0; pointer-events: none; }
+        .hero-stars {
+          position: absolute;
+          inset: 0;
+          opacity: var(--night-opacity);
+          background-image:
+            radial-gradient(1.6px 1.6px at 5% 28%, #fff 50%, transparent 52%),
+            radial-gradient(1.2px 1.2px at 14% 70%, #fff 50%, transparent 52%),
+            radial-gradient(1.8px 1.8px at 23% 18%, #fff 50%, transparent 52%),
+            radial-gradient(1.2px 1.2px at 31% 58%, #fff 50%, transparent 52%),
+            radial-gradient(1.6px 1.6px at 41% 24%, #fff 50%, transparent 52%),
+            radial-gradient(1.2px 1.2px at 49% 76%, #fff 50%, transparent 52%),
+            radial-gradient(1.8px 1.8px at 58% 14%, #fff 50%, transparent 52%),
+            radial-gradient(1.2px 1.2px at 66% 62%, #fff 50%, transparent 52%),
+            radial-gradient(1.6px 1.6px at 74% 30%, #fff 50%, transparent 52%),
+            radial-gradient(1.2px 1.2px at 83% 80%, #fff 50%, transparent 52%),
+            radial-gradient(1.8px 1.8px at 91% 20%, #fff 50%, transparent 52%),
+            radial-gradient(1.2px 1.2px at 97% 56%, #fff 50%, transparent 52%);
+        }
+        .hero-cloud {
+          position: absolute;
+          width: 130px;
+          height: 26px;
+          border-radius: 50%;
+          background: var(--cloud);
+          filter: blur(5px);
+        }
+        .hero-moon, .hero-sun { position: absolute; left: 36%; top: 14px; width: 42px; height: 42px; }
+        .hero-moon { opacity: var(--night-opacity); }
+        .hero-sun { opacity: var(--day-opacity); }
         .hero-inner {
+          position: relative;
           max-width: 1420px;
           margin: 0 auto;
-          padding: 14px 22px 0 22px;
+          padding: 22px 22px 16px 22px;
           box-sizing: border-box;
         }
         .top-header {
@@ -392,143 +450,121 @@ class CaveIaPanel extends HTMLElement {
           justify-content: space-between;
           align-items: center;
           gap: 16px;
-          min-height: 78px;
+          min-height: 84px;
         }
         .header-left {
           display: flex;
+          flex-wrap: wrap;
           align-items: center;
-          gap: 14px;
-          z-index: 1;
+          gap: 16px;
+          z-index: 2;
         }
         .header-badge-icon {
-          width: 40px;
-          height: 40px;
-          border-radius: 12px;
-          background: rgba(225, 29, 72, 0.14);
-          border: 1px solid rgba(225, 29, 72, 0.28);
-          color: #f43f5e;
+          width: 58px;
+          height: 58px;
+          border-radius: 50%;
+          background: #ffffff;
+          color: #17233f;
           display: flex;
           align-items: center;
           justify-content: center;
-          font-size: 20px;
+          flex-shrink: 0;
+          box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
         }
-        .title-row {
-          display: flex;
-          flex-wrap: wrap;
-          align-items: center;
-          gap: 10px;
-        }
+        .header-badge-icon svg { width: 30px; height: 30px; }
         .title {
-          font-size: 21px;
-          font-weight: 700;
-          color: var(--text-main);
+          font-size: 26px;
+          font-weight: 800;
+          letter-spacing: -0.01em;
+          color: var(--hero-text);
           margin: 0;
+          line-height: 1.1;
         }
         .sub-meta {
-          font-size: 12px;
-          color: var(--text-muted);
-          margin-top: 3px;
-          display: flex;
-          align-items: center;
-          gap: 6px;
+          font-size: 14px;
+          color: var(--hero-muted);
+          margin-top: 4px;
         }
-        .dots {
+        .alert-pill {
           display: inline-flex;
-          gap: 3px;
-          margin-left: 4px;
+          align-items: center;
+          gap: 8px;
+          padding: 7px 16px;
+          border-radius: 999px;
+          background: #ffffff;
+          color: #1d2330;
+          font-size: 14px;
+          font-weight: 700;
+          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
         }
-        .dot {
-          width: 6px;
-          height: 6px;
-          border-radius: 50%;
-          background: #22c55e;
-        }
-        .dot.amber { background: #f59e0b; }
-        .dot.blue { background: #0284c7; }
-        .dot.red { background: #e11d48; }
-
-        /* Illustration thématique Cave à Vin + Bouton Thème Clair/Sombre */
+        .alert-dot { width: 11px; height: 11px; border-radius: 50%; background: #e5484d; }
+        .alert-pill.ok .alert-dot { background: #2fbf8f; }
         .header-right {
           display: flex;
           align-items: center;
-          gap: 12px;
+          gap: 14px;
           margin-left: auto;
+          z-index: 2;
         }
-        .art-card {
-          display: flex;
-          align-items: center;
-          background: var(--bg-subcard);
-          border: 1px solid var(--border-color);
-          border-bottom: none;
-          border-radius: 14px 14px 0 0;
-          padding: 8px 14px 4px 14px;
-          margin-bottom: -8px;
-        }
-        @media (max-width: 760px) {
-          .art-card { display: none; }
-        }
-        .theme-toggle-btn {
-          width: 38px;
-          height: 38px;
+        .hero-art { align-self: flex-end; margin-bottom: -4px; }
+        .hero-art svg { display: block; width: 540px; max-width: 40vw; height: auto; }
+        @media (max-width: 1100px) { .hero-art { display: none; } }
+        .round-btn {
+          width: 50px;
+          height: 50px;
           border-radius: 50%;
-          border: 1px solid var(--border-color);
-          background: var(--bg-subcard);
-          color: var(--text-main);
-          font-size: 16px;
+          border: none;
+          background: #ffffff;
+          color: #17233f;
+          font-size: 20px;
           cursor: pointer;
           display: flex;
           align-items: center;
           justify-content: center;
-          box-shadow: var(--shadow-card);
+          box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+          transition: transform 0.25s ease;
         }
-        .theme-toggle-btn:hover {
-          border-color: #0284c7;
-        }
+        .round-btn svg { width: 22px; height: 22px; }
+        .round-btn:hover { transform: scale(1.06); }
+        .round-btn.spin svg { animation: cave-spin 0.7s linear; }
+        @keyframes cave-spin { to { transform: rotate(360deg); } }
 
-        /* Barre d'onglets intégrée au plancher */
+        /* Barre d'onglets en pilules */
+        .tabbar {
+          background: var(--bg-tabbar);
+          border-bottom: 1px solid var(--border-color);
+        }
         .tabs {
           display: flex;
           flex-wrap: wrap;
-          gap: 24px;
-          margin-top: 8px;
-          padding: 0 2px;
+          gap: 8px;
+          max-width: 1420px;
+          margin: 0 auto;
+          padding: 12px 22px;
+          box-sizing: border-box;
         }
         .tab-btn {
-          position: relative;
-          padding: 10px 4px 12px 4px;
+          padding: 10px 20px;
           border: none;
+          border-radius: 999px;
           background: transparent;
           color: var(--text-muted);
-          font-size: 14px;
+          font-size: 15px;
           font-weight: 600;
           cursor: pointer;
           display: inline-flex;
           align-items: center;
-          gap: 7px;
+          gap: 8px;
+          transition: background 0.15s ease, color 0.15s ease;
         }
-        .tab-btn:hover {
-          color: var(--text-main);
-        }
-        .tab-btn.active {
-          color: var(--text-main);
-        }
-        .tab-btn.active::after {
-          content: "";
-          position: absolute;
-          left: 0;
-          right: 0;
-          bottom: -1px;
-          height: 3px;
-          border-radius: 3px 3px 0 0;
-          background: #0284c7;
-        }
+        .tab-btn:hover { color: var(--text-main); background: var(--tab-hover); }
+        .tab-btn.active { color: var(--accent); background: var(--accent-soft); }
         .tab-pill {
           background: var(--pill-bg);
           color: var(--pill-text);
-          border: 1px solid var(--border-color);
           font-size: 11px;
           font-weight: 700;
-          padding: 1px 7px;
+          padding: 1px 8px;
           border-radius: 999px;
         }
 
@@ -547,15 +583,15 @@ class CaveIaPanel extends HTMLElement {
           gap: 12px;
           background: var(--bg-card);
           border: 1px solid var(--border-color);
-          border-radius: 16px;
-          padding: 12px;
+          border-radius: 22px;
+          padding: 14px;
           margin-bottom: 18px;
           box-shadow: var(--shadow-card);
         }
         .kpi-tile {
           background: var(--bg-subcard);
           border: 1px solid var(--border-color);
-          border-radius: 12px;
+          border-radius: 16px;
           padding: 12px 14px;
           display: flex;
           align-items: center;
@@ -572,10 +608,10 @@ class CaveIaPanel extends HTMLElement {
           font-weight: 700;
           flex-shrink: 0;
         }
-        .kpi-icon.red { background: rgba(239, 68, 68, 0.16); color: #ef4444; }
-        .kpi-icon.amber { background: rgba(245, 158, 11, 0.16); color: #f59e0b; }
-        .kpi-icon.blue { background: rgba(2, 132, 199, 0.16); color: #0ea5e9; }
-        .kpi-icon.green { background: rgba(34, 197, 94, 0.16); color: #22c55e; }
+        .kpi-icon.red { background: rgba(240, 119, 127, 0.16); color: var(--danger); }
+        .kpi-icon.amber { background: rgba(242, 180, 92, 0.16); color: var(--warn); }
+        .kpi-icon.blue { background: var(--accent-soft); color: var(--accent); }
+        .kpi-icon.green { background: var(--accent-soft); color: var(--accent); }
         .kpi-val {
           font-size: 18px;
           font-weight: 700;
@@ -641,7 +677,7 @@ class CaveIaPanel extends HTMLElement {
         .card {
           background: var(--bg-card);
           border: 1px solid var(--border-color);
-          border-radius: 16px;
+          border-radius: 22px;
           padding: 16px 18px;
           box-shadow: var(--shadow-card);
           box-sizing: border-box;
@@ -670,7 +706,7 @@ class CaveIaPanel extends HTMLElement {
           width: 100%;
           box-sizing: border-box;
           padding: 9px 12px;
-          border-radius: 10px;
+          border-radius: 12px;
           border: 1px solid var(--border-strong);
           background: var(--bg-input);
           color: var(--text-main);
@@ -678,7 +714,7 @@ class CaveIaPanel extends HTMLElement {
           outline: none;
         }
         input:focus, select:focus {
-          border-color: #0284c7;
+          border-color: var(--accent);
         }
         .btn-row {
           display: flex;
@@ -698,20 +734,20 @@ class CaveIaPanel extends HTMLElement {
           box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
         }
         button.action:hover {
-          border-color: #0284c7;
+          border-color: var(--accent);
         }
         button.action.primary {
-          background: #0284c7;
-          border-color: #0284c7;
-          color: #ffffff;
+          background: var(--accent);
+          border-color: var(--accent);
+          color: var(--accent-ink);
         }
         button.action.primary:hover {
-          background: #0369a1;
+          background: var(--accent-strong);
         }
         button.action.danger {
-          background: rgba(239, 68, 68, 0.14);
-          border-color: rgba(239, 68, 68, 0.4);
-          color: #ef4444;
+          background: rgba(240, 119, 127, 0.12);
+          border-color: var(--danger);
+          color: var(--danger);
         }
         .dropdown-list {
           display: none;
@@ -719,7 +755,7 @@ class CaveIaPanel extends HTMLElement {
           overflow-y: auto;
           margin-top: 6px;
           border-radius: 12px;
-          border: 1px solid #0284c7;
+          border: 1px solid var(--accent);
           background: var(--bg-card);
           box-shadow: 0 10px 25px rgba(0, 0, 0, 0.22);
         }
@@ -756,19 +792,20 @@ class CaveIaPanel extends HTMLElement {
         }
         .pill {
           display: inline-block;
-          padding: 2px 9px;
+          padding: 2px 10px;
           border-radius: 999px;
           font-size: 11px;
           font-weight: 700;
-          background: rgba(2, 132, 199, 0.16);
-          color: #0ea5e9;
+          background: transparent;
+          border: 1px solid var(--accent);
+          color: var(--accent);
         }
-        .pill.amber { background: rgba(245, 158, 11, 0.16); color: #f59e0b; }
-        .pill.green { background: rgba(34, 197, 94, 0.16); color: #22c55e; }
-        .pill.red { background: rgba(239, 68, 68, 0.16); color: #ef4444; }
+        .pill.amber { border-color: var(--warn); color: var(--warn); }
+        .pill.green { border-color: var(--accent); color: var(--accent); }
+        .pill.red { border-color: var(--danger); color: var(--danger); }
         .prio-item {
           padding: 11px 13px;
-          border-radius: 12px;
+          border-radius: 14px;
           border: 1px solid var(--border-color);
           margin-bottom: 9px;
           background: var(--bg-subcard);
@@ -862,82 +899,102 @@ class CaveIaPanel extends HTMLElement {
           transform: scale(1.14);
         }
         .mini-slot.occupied {
-          background: rgba(239, 68, 68, 0.2);
-          border-color: #ef4444;
-          color: #ef4444;
+          background: rgba(240, 119, 127, 0.2);
+          border-color: var(--danger);
+          color: var(--danger);
         }
         .mini-slot.picked {
-          background: #0284c7 !important;
-          border-color: #0369a1 !important;
+          background: var(--accent) !important;
+          border-color: var(--accent-strong) !important;
           color: #ffffff !important;
         }
       </style>
 
       <div class="panel-root" id="panel-root">
-        <!-- PLANCHER SUPÉRIEUR AVEC ILLUSTRATION THÉMATIQUE & BOUTON CLAIR/SOMBRE -->
+        <!-- BANDEAU SUPÉRIEUR (nuit étoilée) -->
         <div class="hero-strip">
+          <div class="hero-sky" aria-hidden="true">
+            <div class="hero-stars"></div>
+            <div class="hero-cloud" style="left:31%; top:34px;"></div>
+            <div class="hero-cloud" style="left:63%; top:62px; width:96px;"></div>
+            <svg class="hero-moon" viewBox="0 0 40 40"><path d="M27 4a16 16 0 1 0 9 26A13 13 0 0 1 27 4z" fill="#f4d56b"/></svg>
+            <svg class="hero-sun" viewBox="0 0 40 40"><circle cx="20" cy="20" r="9" fill="#ffd166"/><g stroke="#ffd166" stroke-width="2.4" stroke-linecap="round"><path d="M20 3v5M20 32v5M3 20h5M32 20h5M8 8l3.5 3.5M28.5 28.5L32 32M32 8l-3.5 3.5M11.5 28.5L8 32"/></g></svg>
+          </div>
           <div class="hero-inner">
             <div class="top-header">
               <div class="header-left">
-                <div class="header-badge-icon">🍷</div>
-                <div>
-                  <div class="title-row">
-                    <h1 class="title" id="header-main-title">Cave à Vin IA</h1>
-                    <span class="pill red" id="header-badge-summary">Chargement...</span>
-                  </div>
-                  <div class="sub-meta">
-                    <span>Cave connectée • SQLite local • Sommelier Gemini</span>
-                    <span class="dots">
-                      <span class="dot"></span><span class="dot"></span><span class="dot amber"></span><span class="dot blue"></span><span class="dot red"></span>
-                    </span>
-                  </div>
+                <div class="header-badge-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2h8l.6 6.2A4.6 4.6 0 0 1 12 13a4.6 4.6 0 0 1-4.6-4.8L8 2z"/><path d="M12 13v7M8.5 22h7"/><path d="M7.6 7h8.8"/></svg>
                 </div>
+                <div>
+                  <h1 class="title" id="header-main-title">Cave à Vin IA</h1>
+                  <div class="sub-meta" id="header-subtitle">Chargement…</div>
+                </div>
+                <span class="alert-pill ok" id="header-badge-summary"><span class="alert-dot"></span><span id="header-alert-text">…</span></span>
               </div>
 
               <div class="header-right">
-                <div class="art-card" aria-hidden="true">
-                  <svg width="210" height="66" viewBox="0 0 210 66" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <rect x="4" y="6" width="84" height="54" rx="10" fill="#d9d1c2" stroke="#9ca3af" stroke-width="2"/>
-                    <line x1="4" y1="24" x2="88" y2="24" stroke="#9ca3af" stroke-width="2"/>
-                    <line x1="4" y1="42" x2="88" y2="42" stroke="#9ca3af" stroke-width="2"/>
-                    <line x1="32" y1="6" x2="32" y2="60" stroke="#9ca3af" stroke-width="2"/>
-                    <line x1="60" y1="6" x2="60" y2="60" stroke="#9ca3af" stroke-width="2"/>
-                    <circle cx="18" cy="15" r="5" fill="#991b1b"/>
-                    <circle cx="46" cy="15" r="5" fill="#eab308"/>
-                    <circle cx="74" cy="15" r="5" fill="#991b1b"/>
-                    <circle cx="18" cy="33" r="5" fill="#ec4899"/>
-                    <circle cx="46" cy="33" r="5" stroke="#64748b" stroke-width="1.2" stroke-dasharray="2 2"/>
-                    <circle cx="74" cy="33" r="5" fill="#991b1b"/>
-                    <circle cx="18" cy="51" r="5" fill="#0284c7"/>
-                    <circle cx="46" cy="51" r="5" fill="#991b1b"/>
-                    <circle cx="74" cy="51" r="5" fill="#eab308"/>
-
-                    <rect x="106" y="24" width="16" height="36" rx="4" fill="#991b1b"/>
-                    <rect x="111" y="10" width="6" height="16" rx="2" fill="#991b1b"/>
-                    <rect x="110.5" y="9" width="7" height="4" rx="1" fill="#f59e0b"/>
-                    <rect x="108" y="34" width="12" height="14" rx="1.5" fill="#fef3c7"/>
-
-                    <path d="M134 22H148L146.5 33C146 37 143.5 39.5 141 39.5C138.5 39.5 136 37 135.5 33L134 22Z" fill="#fecdd3" stroke="#be123c" stroke-width="1.4"/>
-                    <line x1="141" y1="39.5" x2="141" y2="58" stroke="#64748b" stroke-width="1.6"/>
-                    <line x1="135" y1="58.5" x2="147" y2="58.5" stroke="#64748b" stroke-width="1.8" stroke-linecap="round"/>
-
-                    <rect x="158" y="14" width="46" height="42" rx="9" fill="#0f172a"/>
-                    <text x="181" y="31" text-anchor="middle" fill="#38bdf8" font-size="11" font-weight="700" font-family="sans-serif">12.5°</text>
-                    <text x="181" y="45" text-anchor="middle" fill="#94a3b8" font-size="9" font-weight="600" font-family="sans-serif">72% HR</text>
+                <div class="hero-art" aria-hidden="true">
+                  <svg viewBox="0 0 540 112" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <!-- casier à bouteilles -->
+                    <rect x="14" y="16" width="64" height="90" rx="7" fill="#46526d" stroke="#2c3550" stroke-width="2"/>
+                    <rect x="22" y="12" width="26" height="12" rx="3" fill="#f0a830"/>
+                    <text x="35" y="21.5" text-anchor="middle" font-size="8" font-weight="700" fill="#2b1d05" font-family="sans-serif">VIN</text>
+                    <g stroke="#2c3550" stroke-width="1.6"><path d="M14 48h64M14 76h64M46 28v78"/></g>
+                    <g><circle cx="30" cy="40" r="6" fill="#b3263a"/><circle cx="62" cy="40" r="6" fill="#e8c15a"/>
+                       <circle cx="30" cy="62" r="6" fill="#e57aa6"/><circle cx="62" cy="62" r="6" fill="#b3263a"/>
+                       <circle cx="30" cy="90" r="6" fill="#b3263a"/><circle cx="62" cy="90" r="6" fill="#4aa3d8"/></g>
+                    <path d="M84 100H116" stroke="#38d6e8" stroke-width="2.4" stroke-dasharray="3 6" stroke-linecap="round"/>
+                    <!-- bouteille + verre -->
+                    <rect x="126" y="42" width="24" height="62" rx="7" fill="#7a1f2e"/>
+                    <rect x="134" y="20" width="8" height="26" rx="2.5" fill="#7a1f2e"/>
+                    <rect x="133" y="16" width="10" height="7" rx="2" fill="#d9a441"/>
+                    <rect x="128.5" y="64" width="19" height="20" rx="2" fill="#f3e6c4"/>
+                    <path d="M170 44h22l-2 14c-.8 6-4.6 9.4-9 9.4s-8.2-3.4-9-9.4L170 44z" fill="#fbd5da" stroke="#c24057" stroke-width="1.6"/>
+                    <path d="M172.5 54h17" stroke="#b3263a" stroke-width="5" stroke-linecap="round" opacity=".75"/>
+                    <path d="M181 67.4V100M171 101h20" stroke="#8d99b3" stroke-width="2" stroke-linecap="round"/>
+                    <path d="M200 100H232" stroke="#38d6e8" stroke-width="2.4" stroke-dasharray="3 6" stroke-linecap="round"/>
+                    <!-- cave à vin réfrigérée -->
+                    <rect x="240" y="20" width="96" height="86" rx="9" fill="#1b2133" stroke="#3a4560" stroke-width="2"/>
+                    <rect x="250" y="30" width="76" height="14" rx="4" fill="#0e1424"/>
+                    <text x="288" y="41" text-anchor="middle" font-size="11" font-weight="700" fill="#38d6e8" font-family="sans-serif">12.5°C</text>
+                    <rect x="250" y="50" width="76" height="48" rx="5" fill="#263049"/>
+                    <g stroke="#3a4560" stroke-width="1.6"><path d="M250 66h76M250 82h76"/></g>
+                    <g fill="#9b2c3f"><rect x="256" y="55" width="7" height="9" rx="2"/><rect x="268" y="55" width="7" height="9" rx="2"/><rect x="280" y="55" width="7" height="9" rx="2"/>
+                       <rect x="262" y="71" width="7" height="9" rx="2"/><rect x="274" y="71" width="7" height="9" rx="2"/>
+                       <rect x="256" y="87" width="7" height="9" rx="2" fill="#d9a441"/><rect x="268" y="87" width="7" height="9" rx="2"/></g>
+                    <path d="M342 100H374" stroke="#38d6e8" stroke-width="2.4" stroke-dasharray="3 6" stroke-linecap="round"/>
+                    <!-- fût -->
+                    <ellipse cx="408" cy="104" rx="30" ry="5" fill="#000" opacity=".25"/>
+                    <path d="M380 54c0-6 12-9 28-9s28 3 28 9v44c0 6-12 9-28 9s-28-3-28-9V54z" fill="#8a5a33" stroke="#4a2f19" stroke-width="2"/>
+                    <path d="M380 66c0 5 12 8 28 8s28-3 28-8M380 90c0 5 12 8 28 8s28-3 28-8" stroke="#3b2a1a" stroke-width="3" fill="none"/>
+                    <ellipse cx="408" cy="54" rx="28" ry="8" fill="#a8744a" stroke="#4a2f19" stroke-width="2"/>
+                    <circle cx="408" cy="54" r="3" fill="#4a2f19"/>
+                    <path d="M446 100H478" stroke="#38d6e8" stroke-width="2.4" stroke-dasharray="3 6" stroke-linecap="round"/>
+                    <!-- pot + pousse de vigne -->
+                    <path d="M492 84h28l-4 22h-20l-4-22z" fill="#d98a5b"/>
+                    <rect x="490" y="80" width="32" height="7" rx="2.5" fill="#e69c6e"/>
+                    <path d="M506 80C506 66 504 58 506 48" stroke="#3fa66b" stroke-width="3" stroke-linecap="round"/>
+                    <path d="M506 62c-10-2-16-9-16-16 10 0 16 7 16 16zM506 54c9-1 15-8 15-15-9 0-15 6-15 15z" fill="#4cc27f"/>
+                    <circle cx="510" cy="70" r="3" fill="#7b4ab0"/><circle cx="515" cy="73" r="3" fill="#7b4ab0"/><circle cx="509" cy="75" r="3" fill="#7b4ab0"/>
                   </svg>
                 </div>
-
-                <button id="btn-toggle-theme" class="theme-toggle-btn" title="Basculer thème Clair / Sombre">🌙</button>
+                <button id="btn-toggle-theme" class="round-btn" title="Basculer thème Clair / Sombre">🌙</button>
+                <button id="btn-refresh" class="round-btn" title="Actualiser" aria-label="Actualiser">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg>
+                </button>
               </div>
             </div>
+          </div>
+        </div>
 
-            <!-- NAVIGATION TABS SUR LE PLANCHER -->
-            <div class="tabs">
-              <button class="tab-btn active" data-tab="cave">Cave & Plan <span class="tab-pill" id="pill-tab-cave">0</span></button>
-              <button class="tab-btn" data-tab="gestion">Recherche, Ajout & Rangement <span class="tab-pill" id="pill-tab-refs">0</span></button>
-              <button class="tab-btn" data-tab="sommelier">Sommelier & Conseils IA</button>
-              <button class="tab-btn" data-tab="config">Configuration</button>
-            </div>
+        <!-- NAVIGATION PAR ONGLETS -->
+        <div class="tabbar">
+          <div class="tabs">
+            <button class="tab-btn active" data-tab="cave">Cave & Plan <span class="tab-pill" id="pill-tab-cave">0</span></button>
+            <button class="tab-btn" data-tab="gestion">Recherche, Ajout & Rangement <span class="tab-pill" id="pill-tab-refs">0</span></button>
+            <button class="tab-btn" data-tab="sommelier">Sommelier & Conseils IA</button>
+            <button class="tab-btn" data-tab="config">Configuration</button>
           </div>
         </div>
 
@@ -1192,7 +1249,7 @@ class CaveIaPanel extends HTMLElement {
                 Chaque valeur doit être comprise entre 1 et (dimension − 1).
               </p>
               <div id="cfg-layout-summary" style="font-size:12px; color:var(--text-muted); margin:6px 0;"></div>
-              <div id="cfg-layout-error" style="font-size:12px; color:#ef4444; font-weight:600; min-height:16px;"></div>
+              <div id="cfg-layout-error" style="font-size:12px; color:var(--danger); font-weight:600; min-height:16px;"></div>
               <div class="btn-row">
                 <button id="btn-layout-apply" class="action primary">✅ Appliquer les dimensions</button>
                 <button id="btn-layout-reset" class="action">↩ Annuler les modifications</button>
@@ -1237,7 +1294,7 @@ class CaveIaPanel extends HTMLElement {
                   <button id="btn-migrate" class="action">🔄 Migrer existant</button>
                   <button id="btn-force-html" class="action primary">🖼️ Forcer visuel</button>
                 </div>
-                <div id="cfg-action-feedback" style="margin-top:12px; font-size:13px; color:#0284c7; font-weight:600;"></div>
+                <div id="cfg-action-feedback" style="margin-top:12px; font-size:13px; color:var(--accent); font-weight:600;"></div>
               </div>
 
               <div class="card">
@@ -1291,7 +1348,7 @@ class CaveIaPanel extends HTMLElement {
             <p style="font-size:12px; color:var(--text-muted); margin:0 0 8px 0;">
               Cliquez sur une ou plusieurs alvéoles (les ronds rouges contiennent déjà une bouteille).
             </p>
-            <div id="picker-selected-summary" style="font-size:13px; font-weight:600; color:#0284c7; margin-bottom:8px;"></div>
+            <div id="picker-selected-summary" style="font-size:13px; font-weight:600; color:var(--accent); margin-bottom:8px;"></div>
             <div id="picker-mini-grid" class="mini-grid"></div>
             <div class="btn-row" style="justify-content:flex-end; margin-top:14px;">
               <button id="btn-picker-clear" class="action">Tout désélectionner</button>
@@ -1618,6 +1675,17 @@ class CaveIaPanel extends HTMLElement {
       this._call('switch', nextDark ? 'turn_on' : 'turn_off', { entity_id: 'switch.cave_ia_dark_mode' });
     });
 
+    this.querySelector('#btn-refresh').addEventListener('click', () => {
+      const btn = this.querySelector('#btn-refresh');
+      btn.classList.remove('spin');
+      void btn.offsetWidth;
+      btn.classList.add('spin');
+      this._htmlCache = {};
+      this._signature = '';
+      this._layoutVer = null;
+      this._call('cave_ia', 'render_layout_html', {}, 'Cave actualisée.');
+    });
+
     this._addGlobalListeners();
 
     this.querySelector('#btn-close-place-modal').addEventListener('click', () => {
@@ -1744,7 +1812,7 @@ class CaveIaPanel extends HTMLElement {
       }
       this._pendingSearchAction = 'scan';
       const box = this.querySelector('#gem-search-result');
-      if (box) box.innerHTML = html`<div style="color:#0ea5e9; font-size:13px;">📸 Préparation de l'image et analyse Sommelier IA en cours...</div>`.v;
+      if (box) box.innerHTML = html`<div style="color:var(--accent); font-size:13px;">📸 Préparation de l'image et analyse Sommelier IA en cours...</div>`.v;
       _scanLockPromise = imagePromise.then(async ({ dataUrl, mime }) => {
         const prevBox = this.querySelector('#gem-scan-preview');
         if (prevBox) {
@@ -1754,9 +1822,9 @@ class CaveIaPanel extends HTMLElement {
           img.style.cssText = 'max-height:110px; border-radius:8px; border:1px solid var(--border-color);';
           prevBox.replaceChildren(img);
         }
-        if (box) box.innerHTML = html`<div style="color:#0ea5e9; font-size:13px;">📸 Analyse de l'étiquette et recherche Sommelier IA en cours...</div>`.v;
+        if (box) box.innerHTML = html`<div style="color:var(--accent); font-size:13px;">📸 Analyse de l'étiquette et recherche Sommelier IA en cours...</div>`.v;
         if (!this._hass || typeof this._hass.callService !== 'function') {
-          if (box) box.innerHTML = html`<div style="color:#ef4444; font-size:13px;">❌ Contexte Home Assistant indisponible.</div>`.v;
+          if (box) box.innerHTML = html`<div style="color:var(--danger); font-size:13px;">❌ Contexte Home Assistant indisponible.</div>`.v;
           return;
         }
         try {
@@ -1776,7 +1844,7 @@ class CaveIaPanel extends HTMLElement {
           this._renderGeminiSearch(this._findEntity('sensor.cave_ia_wine_lookup'));
         } catch (err) {
           this._pendingSearchAction = null;
-          if (box) box.innerHTML = html`<div style="color:#ef4444; font-size:13px;">❌ Erreur scan étiquette : ${err?.message || err}</div>`.v;
+          if (box) box.innerHTML = html`<div style="color:var(--danger); font-size:13px;">❌ Erreur scan étiquette : ${err?.message || err}</div>`.v;
         }
       }).catch((err) => {
         this._pendingSearchAction = null;
@@ -1859,9 +1927,9 @@ class CaveIaPanel extends HTMLElement {
     this.querySelector('#btn-gem-search').addEventListener('click', async () => {
       const box = this.querySelector('#gem-search-result');
       this._pendingSearchAction = 'lookup';
-      if (box) box.innerHTML = html`<div style="color:#0ea5e9; font-size:13px;">🔄 Analyse Sommelier IA en cours...</div>`.v;
+      if (box) box.innerHTML = html`<div style="color:var(--accent); font-size:13px;">🔄 Analyse Sommelier IA en cours...</div>`.v;
       if (!this._hass || typeof this._hass.callService !== 'function') {
-        if (box) box.innerHTML = html`<div style="color:#ef4444; font-size:13px;">❌ Contexte Home Assistant indisponible.</div>`.v;
+        if (box) box.innerHTML = html`<div style="color:var(--danger); font-size:13px;">❌ Contexte Home Assistant indisponible.</div>`.v;
         return;
       }
       try {
@@ -1880,7 +1948,7 @@ class CaveIaPanel extends HTMLElement {
         this._renderGeminiSearch(this._findEntity('sensor.cave_ia_wine_lookup'));
       } catch (err) {
         this._pendingSearchAction = null;
-        if (box) box.innerHTML = html`<div style="color:#ef4444; font-size:13px;">❌ Erreur recherche IA : ${err?.message || err}</div>`.v;
+        if (box) box.innerHTML = html`<div style="color:var(--danger); font-size:13px;">❌ Erreur recherche IA : ${err?.message || err}</div>`.v;
       }
     });
 
@@ -1901,9 +1969,9 @@ class CaveIaPanel extends HTMLElement {
       const objVal = (this.querySelector('#adv-objectif')?.value || '').trim();
       const box = this.querySelector('#gem-advice-pairing-card');
       this._pendingAiAction = 'pairing';
-      if (box) box.innerHTML = html`<div style="color:#0ea5e9; font-size:13px;">🧠 Recherche d'accord mets-vins en cours...</div>`.v;
+      if (box) box.innerHTML = html`<div style="color:var(--accent); font-size:13px;">🧠 Recherche d'accord mets-vins en cours...</div>`.v;
       if (!this._hass || typeof this._hass.callService !== 'function') {
-        if (box) box.innerHTML = html`<div style="color:#ef4444; font-size:13px;">❌ Contexte Home Assistant indisponible.</div>`.v;
+        if (box) box.innerHTML = html`<div style="color:var(--danger); font-size:13px;">❌ Contexte Home Assistant indisponible.</div>`.v;
         return;
       }
       try {
@@ -1924,20 +1992,20 @@ class CaveIaPanel extends HTMLElement {
         this._pendingAiAction = null;
         this._renderGeminiAdvice(this._findEntity('sensor.cave_ia_ai_sommelier'));
         if (!this._localAccordSommelier && box && box.textContent.includes('En attente de demande')) {
-          box.innerHTML = html`<div style="color:#f59e0b; font-size:12px;">⚠️ Réponse reçue du serveur mais non reconnue par le navigateur (v0.8.9) : ${JSON.stringify(rawResp)}</div>`.v;
+          box.innerHTML = html`<div style="color:var(--warn); font-size:12px;">⚠️ Réponse reçue du serveur mais non reconnue par le navigateur (v0.8.9) : ${JSON.stringify(rawResp)}</div>`.v;
         }
       } catch (err) {
         this._pendingAiAction = null;
-        if (box) box.innerHTML = html`<div style="color:#ef4444; font-size:13px;">❌ Erreur appel service accord : ${err?.message || err}</div>`.v;
+        if (box) box.innerHTML = html`<div style="color:var(--danger); font-size:13px;">❌ Erreur appel service accord : ${err?.message || err}</div>`.v;
       }
     });
 
     this.querySelector('#btn-gen-audit').addEventListener('click', async () => {
       const box = this.querySelector('#gem-advice-audit-card');
       this._pendingAiAction = 'audit';
-      if (box) box.innerHTML = html`<div style="color:#0ea5e9; font-size:13px;">🧠 Audit de cave en cours...</div>`.v;
+      if (box) box.innerHTML = html`<div style="color:var(--accent); font-size:13px;">🧠 Audit de cave en cours...</div>`.v;
       if (!this._hass || typeof this._hass.callService !== 'function') {
-        if (box) box.innerHTML = html`<div style="color:#ef4444; font-size:13px;">❌ Contexte Home Assistant indisponible.</div>`.v;
+        if (box) box.innerHTML = html`<div style="color:var(--danger); font-size:13px;">❌ Contexte Home Assistant indisponible.</div>`.v;
         return;
       }
       try {
@@ -1956,16 +2024,16 @@ class CaveIaPanel extends HTMLElement {
         this._renderGeminiAdvice(this._findEntity('sensor.cave_ia_ai_sommelier'));
       } catch (err) {
         this._pendingAiAction = null;
-        if (box) box.innerHTML = html`<div style="color:#ef4444; font-size:13px;">❌ Erreur appel service audit : ${err?.message || err}</div>`.v;
+        if (box) box.innerHTML = html`<div style="color:var(--danger); font-size:13px;">❌ Erreur appel service audit : ${err?.message || err}</div>`.v;
       }
     });
 
     this.querySelector('#btn-gen-opp').addEventListener('click', async () => {
       const box = this.querySelector('#gem-advice-opp-card');
       this._pendingAiAction = 'opp';
-      if (box) box.innerHTML = html`<div style="color:#0ea5e9; font-size:13px;">🧠 Analyse d'opportunité en cours...</div>`.v;
+      if (box) box.innerHTML = html`<div style="color:var(--accent); font-size:13px;">🧠 Analyse d'opportunité en cours...</div>`.v;
       if (!this._hass || typeof this._hass.callService !== 'function') {
-        if (box) box.innerHTML = html`<div style="color:#ef4444; font-size:13px;">❌ Contexte Home Assistant indisponible.</div>`.v;
+        if (box) box.innerHTML = html`<div style="color:var(--danger); font-size:13px;">❌ Contexte Home Assistant indisponible.</div>`.v;
         return;
       }
       try {
@@ -1983,7 +2051,7 @@ class CaveIaPanel extends HTMLElement {
         this._renderGeminiAdvice(this._findEntity('sensor.cave_ia_ai_sommelier'));
       } catch (err) {
         this._pendingAiAction = null;
-        if (box) box.innerHTML = html`<div style="color:#ef4444; font-size:13px;">❌ Erreur appel service opportunité : ${err?.message || err}</div>`.v;
+        if (box) box.innerHTML = html`<div style="color:var(--danger); font-size:13px;">❌ Erreur appel service opportunité : ${err?.message || err}</div>`.v;
       }
     });
 
@@ -2300,10 +2368,22 @@ class CaveIaPanel extends HTMLElement {
       ? valEnt.state
       : (supAttrs.total_valeur ?? '0');
 
-    const hdrTitle = this.querySelector('#header-main-title');
-    if (hdrTitle) hdrTitle.textContent = `${totalInv} bouteilles en cave`;
+    const hdrSub = this.querySelector('#header-subtitle');
+    if (hdrSub) hdrSub.textContent = `${totalInv} bouteilles · ${nbRefs} références · ${nonRangees} à ranger`;
     const hdrBadge = this.querySelector('#header-badge-summary');
-    if (hdrBadge) hdrBadge.textContent = `• ${nbRefs} références • ${nonRangees} à ranger`;
+    if (hdrBadge) {
+      let prioList = Array.isArray(supAttrs.prioritaires) ? supAttrs.prioritaires : [];
+      if (!prioList.length) {
+        try { prioList = this._computePriorityFromCatalog() || []; } catch (_e) { prioList = []; }
+      }
+      const hasLevel = prioList.some((x) => x && x.urgence);
+      const urgent = hasLevel
+        ? prioList.filter((x) => /maintenant|d[ée]pass/i.test(String(x.urgence || ''))).length
+        : prioList.length;
+      hdrBadge.classList.toggle('ok', urgent === 0);
+      const txt = this.querySelector('#header-alert-text');
+      if (txt) txt.textContent = urgent > 0 ? `À boire en priorité : ${urgent}` : "Rien d'urgent";
+    }
     const pillCave = this.querySelector('#pill-tab-cave');
     if (pillCave) pillCave.textContent = `${totalPlan}/${totalInv}`;
     const pillRefs = this.querySelector('#pill-tab-refs');
@@ -2625,7 +2705,7 @@ class CaveIaPanel extends HTMLElement {
       const label = this._pendingSearchAction === 'scan'
         ? "📸 Analyse de l'étiquette et recherche Sommelier IA en cours..."
         : "🔄 Analyse Sommelier IA en cours...";
-      box.innerHTML = html`<div style="color:#0ea5e9; font-size:13px;">${label}</div>`.v;
+      box.innerHTML = html`<div style="color:var(--accent); font-size:13px;">${label}</div>`.v;
       return;
     }
     if (!ent && !this._localSearchFiche) {
@@ -2637,11 +2717,11 @@ class CaveIaPanel extends HTMLElement {
       ? { ...entAttrs, ...this._localSearchFiche, en_cours: entAttrs.en_cours || false, erreur: entAttrs.erreur || '' }
       : entAttrs;
     if (searchAttrs.erreur) {
-      box.innerHTML = html`<div style="color:#ef4444; font-size:13px;">❌ ${searchAttrs.erreur}</div>`.v;
+      box.innerHTML = html`<div style="color:var(--danger); font-size:13px;">❌ ${searchAttrs.erreur}</div>`.v;
       return;
     }
     if (searchAttrs.en_cours) {
-      box.innerHTML = '<div style="color:#0ea5e9; font-size:13px;">🔄 Analyse Sommelier IA en cours...</div>';
+      box.innerHTML = '<div style="color:var(--accent); font-size:13px;">🔄 Analyse Sommelier IA en cours...</div>';
       return;
     }
     const fv = (k) => { const v = searchAttrs[k]; return (v && typeof v === 'object') ? v.valeur : v; };
@@ -2752,14 +2832,14 @@ class CaveIaPanel extends HTMLElement {
     }
 
     if (this._pendingAiAction === 'pairing' && pairingBox) {
-      pairingBox.innerHTML = '<div style="color:#0ea5e9; font-size:13px;">🧠 Recherche d\'accord mets-vins en cours...</div>';
+      pairingBox.innerHTML = '<div style="color:var(--accent); font-size:13px;">🧠 Recherche d\'accord mets-vins en cours...</div>';
     } else if (this._pendingAiAction === 'audit' && auditBox) {
-      auditBox.innerHTML = '<div style="color:#0ea5e9; font-size:13px;">🧠 Audit de cave en cours...</div>';
+      auditBox.innerHTML = '<div style="color:var(--accent); font-size:13px;">🧠 Audit de cave en cours...</div>';
     } else if (this._pendingAiAction === 'opp' && oppBox) {
-      oppBox.innerHTML = '<div style="color:#0ea5e9; font-size:13px;">🧠 Analyse d\'opportunité en cours...</div>';
+      oppBox.innerHTML = '<div style="color:var(--accent); font-size:13px;">🧠 Analyse d\'opportunité en cours...</div>';
     } else if (attrs.en_cours) {
       if (pairingBox && !this._localAccordSommelier) {
-        pairingBox.innerHTML = '<div style="color:#0ea5e9; font-size:13px;">🧠 Traitement Sommelier Gemini en cours...</div>';
+        pairingBox.innerHTML = '<div style="color:var(--accent); font-size:13px;">🧠 Traitement Sommelier Gemini en cours...</div>';
       }
       return;
     }
@@ -2769,7 +2849,7 @@ class CaveIaPanel extends HTMLElement {
         ? auditBox
         : (this._pendingAiAction === 'opp' ? oppBox : pairingBox);
       if (targetBox) {
-        targetBox.innerHTML = html`<div style="color:#ef4444; font-size:13px;">❌ ${attrs.erreur}</div>`.v;
+        targetBox.innerHTML = html`<div style="color:var(--danger); font-size:13px;">❌ ${attrs.erreur}</div>`.v;
       }
       return;
     }

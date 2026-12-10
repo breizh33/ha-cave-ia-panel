@@ -1,5 +1,5 @@
 DOMAIN = "cave_ia"
-INTEGRATION_VERSION = "0.8.19"
+INTEGRATION_VERSION = "0.8.20"
 
 CONF_ROWS = "nb_lignes"
 CONF_COLS = "nb_colonnes"

@@ -78,8 +78,8 @@ el.panel = {}; el.hass = hass;
     'sensor.cave_ia_filtered_wines_2': live('0', { vins: [] }),
   }, callService: async () => {}, callWS: async () => ({ html: '<html></html>' }) };
   await new Promise((r) => setTimeout(r, 300));
-  ok(/7 bouteilles/.test(el2.querySelector('#header-main-title').textContent), 'KPI corrects malgré des entités orphelines (7 bouteilles)');
-  ok(/5 références/.test(el2.querySelector('#header-badge-summary').textContent), 'références = 5');
+  ok(/7 bouteilles/.test(el2.querySelector('#header-subtitle').textContent), 'KPI corrects malgré des entités orphelines (7 bouteilles)');
+  ok(/5 références/.test(el2.querySelector('#header-subtitle').textContent), 'références = 5');
   ok(/123\.5/.test(el2.querySelector('#panel-kpis').textContent), 'valeur estimée affichée (123.5 €)');
   ok(/Prio Wine/.test(el2.textContent), 'vins à boire en priorité affichés');
   // --- Onglet Configuration : dimensions de la cave
@@ -141,6 +141,19 @@ el.panel = {}; el.hass = hass;
     'sensor.cave_ia_stock_status': live('0/0', { total_inv: 0, total_plan: 0, nb_references: 0 }) }, callService: async () => {}, callWS: async () => ({ html: '' }) };
   await new Promise((r) => setTimeout(r, 200));
   ok(/Aucun agent IA détecté/.test(el5.querySelector('#cfg-ai-status').textContent), 'message clair quand aucun agent IA n\'existe');
+  // --- Bandeau supérieur aligné sur la maquette
+  ok(/Cave à Vin IA/.test(el2.querySelector('#header-main-title').textContent), 'titre statique « Cave à Vin IA »');
+  ok(el2.querySelector('#header-badge-summary').classList.contains('alert-pill') && /À boire en priorité : 1/.test(el2.querySelector('#header-alert-text').textContent)
+     && !el2.querySelector('#header-badge-summary').classList.contains('ok'), 'pastille « À boire en priorité : 1 » (point rouge)');
+  ok(!!el2.querySelector('.hero-art svg') && !!el2.querySelector('.hero-moon') && !!el2.querySelector('.tabbar .tabs'), 'bandeau : scène, lune, barre d\'onglets');
+  const calm = w.document.createElement('cave-ia-panel'); w.document.body.appendChild(calm); calm.panel = {};
+  calm.hass = { states: { 'sensor.cave_ia_cellar_overview': live('2', { nb_references: 1, total_inv: 2, total_plan: 2, total_valeur: 0, slots_map: {}, nb_lignes: 2, nb_colonnes: 2, prioritaires: [] }),
+    'sensor.cave_ia_stock_status': live('2/2', { total_inv: 2, total_plan: 2, nb_references: 1 }) }, callService: async () => {}, callWS: async () => ({ html: '' }) };
+  await new Promise((r) => setTimeout(r, 200));
+  ok(calm.querySelector('#header-badge-summary').classList.contains('ok') && /Rien d'urgent/.test(calm.querySelector('#header-alert-text').textContent), 'pastille verte « Rien d\'urgent »');
+  const refreshCalls = []; calm._hass.callService = async (...a) => { refreshCalls.push(a); };
+  calm.querySelector('#btn-refresh').click(); await new Promise((r) => setTimeout(r, 80));
+  ok(refreshCalls.some((c) => c[1] === 'render_layout_html') && calm.querySelector('#btn-refresh').classList.contains('spin'), 'bouton d\'actualisation : service appelé + animation');
   console.log(out.join('\n'));
   process.exit(out.some((l) => l.startsWith('FAIL')) ? 1 : 0);
 })();
