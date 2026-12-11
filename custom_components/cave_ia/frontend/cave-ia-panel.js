@@ -1,4 +1,4 @@
-/* Cave à Vin IA — panel (v0.8.20)
+/* Cave à Vin IA — panel (v0.8.21)
  * Toutes les valeurs dynamiques injectées dans le DOM passent par html`...` (échappement automatique).
  */
 class RawHtml {
@@ -403,6 +403,8 @@ class CaveIaPanel extends HTMLElement {
 
         /* ===== Bandeau supérieur « nuit étoilée » (aligné sur la maquette) ===== */
         .hero-strip {
+          /* Échelle du bandeau : titre 21 px sur 26 px d'origine → ratio 21/26 appliqué à tous ses éléments */
+          --hs: 0.8077;
           position: relative;
           background: var(--hero-bg);
           overflow: hidden;
@@ -428,20 +430,20 @@ class CaveIaPanel extends HTMLElement {
         }
         .hero-cloud {
           position: absolute;
-          width: 130px;
-          height: 26px;
+          width: calc(130px * var(--hs));
+          height: calc(26px * var(--hs));
           border-radius: 50%;
           background: var(--cloud);
-          filter: blur(5px);
+          filter: blur(calc(5px * var(--hs)));
         }
-        .hero-moon, .hero-sun { position: absolute; left: 36%; top: 14px; width: 42px; height: 42px; }
+        .hero-moon, .hero-sun { position: absolute; left: 36%; top: calc(14px * var(--hs)); width: calc(42px * var(--hs)); height: calc(42px * var(--hs)); }
         .hero-moon { opacity: var(--night-opacity); }
         .hero-sun { opacity: var(--day-opacity); }
         .hero-inner {
           position: relative;
           max-width: 1420px;
           margin: 0 auto;
-          padding: 22px 22px 16px 22px;
+          padding: calc(22px * var(--hs)) 22px calc(16px * var(--hs)) 22px;
           box-sizing: border-box;
         }
         .top-header {
@@ -449,19 +451,19 @@ class CaveIaPanel extends HTMLElement {
           flex-wrap: wrap;
           justify-content: space-between;
           align-items: center;
-          gap: 16px;
-          min-height: 84px;
+          gap: calc(16px * var(--hs));
+          min-height: calc(84px * var(--hs));
         }
         .header-left {
           display: flex;
           flex-wrap: wrap;
           align-items: center;
-          gap: 16px;
+          gap: calc(16px * var(--hs));
           z-index: 2;
         }
         .header-badge-icon {
-          width: 58px;
-          height: 58px;
+          width: calc(58px * var(--hs));
+          height: calc(58px * var(--hs));
           border-radius: 50%;
           background: #ffffff;
           color: #17233f;
@@ -471,9 +473,9 @@ class CaveIaPanel extends HTMLElement {
           flex-shrink: 0;
           box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
         }
-        .header-badge-icon svg { width: 30px; height: 30px; }
+        .header-badge-icon svg { width: calc(30px * var(--hs)); height: calc(30px * var(--hs)); }
         .title {
-          font-size: 26px;
+          font-size: 21px;
           font-weight: 800;
           letter-spacing: -0.01em;
           color: var(--hero-text);
@@ -481,42 +483,42 @@ class CaveIaPanel extends HTMLElement {
           line-height: 1.1;
         }
         .sub-meta {
-          font-size: 14px;
+          font-size: calc(14px * var(--hs));
           color: var(--hero-muted);
-          margin-top: 4px;
+          margin-top: calc(4px * var(--hs));
         }
         .alert-pill {
           display: inline-flex;
           align-items: center;
-          gap: 8px;
-          padding: 7px 16px;
+          gap: calc(8px * var(--hs));
+          padding: calc(7px * var(--hs)) calc(16px * var(--hs));
           border-radius: 999px;
           background: #ffffff;
           color: #1d2330;
-          font-size: 14px;
+          font-size: calc(14px * var(--hs));
           font-weight: 700;
           box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
         }
-        .alert-dot { width: 11px; height: 11px; border-radius: 50%; background: #e5484d; }
+        .alert-dot { width: calc(11px * var(--hs)); height: calc(11px * var(--hs)); border-radius: 50%; background: #e5484d; }
         .alert-pill.ok .alert-dot { background: #2fbf8f; }
         .header-right {
           display: flex;
           align-items: center;
-          gap: 14px;
+          gap: calc(14px * var(--hs));
           margin-left: auto;
           z-index: 2;
         }
-        .hero-art { align-self: flex-end; margin-bottom: -4px; }
-        .hero-art svg { display: block; width: 540px; max-width: 40vw; height: auto; }
+        .hero-art { align-self: flex-end; margin-bottom: calc(-4px * var(--hs)); }
+        .hero-art svg { display: block; width: calc(540px * var(--hs)); max-width: 40vw; height: auto; }
         @media (max-width: 1100px) { .hero-art { display: none; } }
         .round-btn {
-          width: 50px;
-          height: 50px;
+          width: calc(50px * var(--hs));
+          height: calc(50px * var(--hs));
           border-radius: 50%;
           border: none;
           background: #ffffff;
           color: #17233f;
-          font-size: 20px;
+          font-size: calc(20px * var(--hs));
           cursor: pointer;
           display: flex;
           align-items: center;
@@ -524,7 +526,7 @@ class CaveIaPanel extends HTMLElement {
           box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
           transition: transform 0.25s ease;
         }
-        .round-btn svg { width: 22px; height: 22px; }
+        .round-btn svg { width: calc(22px * var(--hs)); height: calc(22px * var(--hs)); }
         .round-btn:hover { transform: scale(1.06); }
         .round-btn.spin svg { animation: cave-spin 0.7s linear; }
         @keyframes cave-spin { to { transform: rotate(360deg); } }
@@ -915,8 +917,8 @@ class CaveIaPanel extends HTMLElement {
         <div class="hero-strip">
           <div class="hero-sky" aria-hidden="true">
             <div class="hero-stars"></div>
-            <div class="hero-cloud" style="left:31%; top:34px;"></div>
-            <div class="hero-cloud" style="left:63%; top:62px; width:96px;"></div>
+            <div class="hero-cloud" style="left:31%; top:calc(34px * var(--hs));"></div>
+            <div class="hero-cloud" style="left:63%; top:calc(62px * var(--hs)); width:calc(96px * var(--hs));"></div>
             <svg class="hero-moon" viewBox="0 0 40 40"><path d="M27 4a16 16 0 1 0 9 26A13 13 0 0 1 27 4z" fill="#f4d56b"/></svg>
             <svg class="hero-sun" viewBox="0 0 40 40"><circle cx="20" cy="20" r="9" fill="#ffd166"/><g stroke="#ffd166" stroke-width="2.4" stroke-linecap="round"><path d="M20 3v5M20 32v5M3 20h5M32 20h5M8 8l3.5 3.5M28.5 28.5L32 32M32 8l-3.5 3.5M11.5 28.5L8 32"/></g></svg>
           </div>

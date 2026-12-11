@@ -737,3 +737,16 @@ class TestReadme:
         assert len(images) >= 2
         for rel in images:
             assert (ROOT / rel).is_file(), f"image du README introuvable : {rel}"
+
+
+class TestHeaderScale:
+    def test_title_is_21px_and_header_uses_same_ratio(self):
+        css = PANEL_JS[PANEL_JS.index("<style>"):PANEL_JS.index("</style>")]
+        title = re.search(r"\.title \{(.*?)\}", css, re.S).group(1)
+        assert re.search(r"font-size:\s*21px", title)
+        ratio = float(re.search(r"--hs:\s*([0-9.]+)", css).group(1))
+        assert abs(ratio - 21 / 26) < 1e-3
+        hero = css[css.index(".hero-strip {"):css.index("/* Barre d'onglets")]
+        # aucune dimension du bandeau n'est restée en px « brut » (sauf le titre et les marges latérales alignées sur la page)
+        raw_px = re.findall(r"(?<![\w(*-])(?:width|height|font-size|min-height):\s*\d+px", hero)
+        assert raw_px == ["font-size: 21px"], raw_px

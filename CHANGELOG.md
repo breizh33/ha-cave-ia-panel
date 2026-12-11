@@ -97,3 +97,10 @@
   en contour. Thèmes clair et sombre complets, tous deux testés.
 - Le bouton ↻ force le redessin du plan et des listes.
 - README : captures d'écran des thèmes sombre et clair (`docs/screenshots/`).
+
+## 0.8.21 — bandeau plus compact
+
+- Titre « Cave à Vin IA » ramené à **21 px** (26 px auparavant) ; tous les éléments du bandeau suivent le **même ratio
+  (21/26 ≈ 0,81)** : icône, sous-titre, pastille d'alerte, boutons ronds, scène illustrée, lune/soleil, nuages, marges
+  verticales. Une seule variable CSS (`--hs`) pilote l'échelle du bandeau.
+- Hauteur du bandeau : ≈ 128 px → ≈ 118 px. Onglets et contenu inchangés. Captures du README mises à jour.
